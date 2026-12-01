@@ -178,9 +178,11 @@ sensor:
     charging_power:
       name: "charging power"
       device_id: device0
+      id: bms0_charging_power
     discharging_power:
       name: "discharging power"
       device_id: device0
+      id: bms0_discharging_power
     state_of_charge:
       name: "state of charge"
       device_id: device0
@@ -352,9 +354,11 @@ sensor:
     charging_power:
       name: "charging power"
       device_id: device1
+      id: bms1_charging_power
     discharging_power:
       name: "discharging power"
       device_id: device1
+      id: bms1_discharging_power
     state_of_charge:
       name: "state of charge"
       device_id: device1
@@ -508,6 +512,59 @@ sensor:
     capacity_remaining:
       name: "capacity remaining"
       device_id: device1
+
+  # Lifetime energy counters for the battery section of the Home Assistant energy dashboard
+  - platform: integration
+    name: "charging energy"
+    device_id: device0
+    sensor: bms0_charging_power
+    time_unit: h
+    restore: true
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: integration
+    name: "discharging energy"
+    device_id: device0
+    sensor: bms0_discharging_power
+    time_unit: h
+    restore: true
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: integration
+    name: "charging energy"
+    device_id: device1
+    sensor: bms1_charging_power
+    time_unit: h
+    restore: true
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: integration
+    name: "discharging energy"
+    device_id: device1
+    sensor: bms1_discharging_power
+    time_unit: h
+    restore: true
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
 
 number:
   - platform: daly_bms_ble

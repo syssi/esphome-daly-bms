@@ -85,8 +85,10 @@ sensor:
       name: "power"
     charging_power:
       name: "charging power"
+      id: bms0_charging_power
     discharging_power:
       name: "discharging power"
+      id: bms0_discharging_power
     state_of_charge:
       name: "state of charge"
     charging_cycles:
@@ -229,6 +231,31 @@ sensor:
       name: "min battery temperature probe"
     energy:
       name: "energy"
+
+  # Lifetime energy counters for the battery section of the Home Assistant energy dashboard
+  - platform: integration
+    name: "charging energy"
+    sensor: bms0_charging_power
+    time_unit: h
+    restore: true
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: integration
+    name: "discharging energy"
+    sensor: bms0_discharging_power
+    time_unit: h
+    restore: true
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
 
 text_sensor:
   - platform: daly_bms_ble
