@@ -243,8 +243,9 @@ class TestProtocolValidation:
     def test_error_bitmask_is_deprecated(self, caplog):
         with caplog.at_level(logging.WARNING):
             sensor._warn_deprecated_error_bitmask({"error_bitmask": {}})
-        assert "'error_bitmask' is deprecated" in caplog.text
-        assert "errors_bitmask_hex" in caplog.text
+        assert caplog.text.count("[daly_bms_ble] 'error_bitmask' is deprecated") == 1
+        assert "'errors_bitmask_hex' text sensor" in caplog.text
+        assert "Will be removed in 2027.6.0" in caplog.text
 
     def test_other_sensors_are_not_deprecated(self, caplog):
         with caplog.at_level(logging.WARNING):

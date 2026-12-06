@@ -34,6 +34,7 @@ from . import (
     PROTOCOL_VERSION_P81,
     validate_protocol_support,
 )
+from .text_sensor import CONF_ERRORS_BITMASK_HEX
 
 DEPENDENCIES = ["daly_bms_ble"]
 
@@ -279,11 +280,13 @@ _LOGGER = logging.getLogger(__name__)
 
 def _warn_deprecated_error_bitmask(config):
     # The float of the sensor holds only 24 bits exactly, so the 64-bit bitmask loses bits.
+    # Remove before 2027.6.0
     if CONF_ERROR_BITMASK in config:
         _LOGGER.warning(
-            "'%s' is deprecated, use the text sensor 'errors_bitmask_hex' instead. "
-            "Will be removed in a future release.",
+            "[daly_bms_ble] '%s' is deprecated, use the '%s' text sensor. "
+            "Will be removed in 2027.6.0",
             CONF_ERROR_BITMASK,
+            CONF_ERRORS_BITMASK_HEX,
         )
     return config
 
