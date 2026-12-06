@@ -1129,6 +1129,51 @@ TEST(DalyBmsBleQueueTest, BadCrcDoesNotAdvanceQueue) {
   EXPECT_EQ(bms.queue_size(), 1);
 }
 
+TEST(DalyBmsBleQueueTest, EmptyResponseIsRejected) {
+  TestableDalyBmsBle bms;
+  bms.queue_command_(0x03, 0x0000, 62);
+
+  bms.on_daly_bms_ble_data({});
+
+  EXPECT_EQ(bms.queue_size(), 1);
+}
+
+TEST(DalyBmsBleQueueTest, ShortResponsesAreRejected) {
+  TestableDalyBmsBle bms;
+  bms.queue_command_(0x03, 0x0000, 62);
+
+  bms.on_daly_bms_ble_data({0xD2});
+  bms.on_daly_bms_ble_data({0xD2, 0x03});
+  bms.on_daly_bms_ble_data({0xD2, 0x03, 0x00, 0x00});
+
+  EXPECT_EQ(bms.queue_size(), 1);
+}
+
+TEST(DalyBmsBleQueueTest, WriteAcknowledgementAdvancesQueue) {
+  TestableDalyBmsBle bms;
+  bms.queue_command_(0x06, 0x00CF, 1);
+
+  auto frame = bms.build_frame_(0x06, 0x00CF, 1);
+  bms.on_daly_bms_ble_data(std::vector<uint8_t>(frame.begin(), frame.end()));
+
+  EXPECT_EQ(bms.queue_size(), 0);
+}
+
+TEST(DalyBmsBleQueueTest, ShortWriteAcknowledgementAdvancesQueue) {
+  TestableDalyBmsBle bms;
+  bms.queue_command_(0x06, 0x00CF, 1);
+
+  // Valid CRC, but only 5 bytes instead of 8. This checks the queue only: the
+  // out of bounds read was in the debug log, which isn't compiled into the tests.
+  std::vector<uint8_t> frame = {0xD2, 0x06, 0x00};
+  auto crc = crc16(frame.data(), frame.size());
+  frame.push_back(crc >> 0);
+  frame.push_back(crc >> 8);
+  bms.on_daly_bms_ble_data(frame);
+
+  EXPECT_EQ(bms.queue_size(), 0);
+}
+
 // ── Online status tracker ─────────────────────────────────────────────────────
 
 TEST(DalyBmsBleOnlineStatusTrackerTest, ReachesThreshold) {

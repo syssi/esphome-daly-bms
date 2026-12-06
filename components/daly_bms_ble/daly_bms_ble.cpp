@@ -76,6 +76,10 @@ static const uint8_t DALY_FRAME_LEN_P81_SETTINGS3 = 80 * 2;
 static const uint8_t DALY_FRAME_LEN_P81_SETTINGS4 = 11 * 2;
 static const uint8_t DALY_FRAME_LEN_P81_SETTINGS5 = 2 * 2;
 
+// Start byte, function code, byte count and CRC
+static const uint8_t MIN_RESPONSE_SIZE = 5;
+// Start byte, function code, register address, register value and CRC
+static const uint8_t WRITE_RESPONSE_SIZE = 8;
 static const uint8_t MAX_RESPONSE_SIZE = 170;
 
 static const uint8_t ERRORS_SIZE = 64;
@@ -333,6 +337,12 @@ void DalyBmsBle::update() {
 }
 
 void DalyBmsBle::on_daly_bms_ble_data(const std::vector<uint8_t> &data) {
+  if (data.size() < MIN_RESPONSE_SIZE) {
+    char hex_buf[format_hex_pretty_size(MAX_HEX_DUMP_BYTES)];
+    ESP_LOGW(TAG, "Response too short (%zu bytes): %s", data.size(), format_hex_pretty_to(hex_buf, data, '.'));
+    return;
+  }
+
   const uint8_t expected_start =
       this->protocol_version_ == DALY_PROTOCOL_P81 ? DALY_FRAME_START_P81_RESP : DALY_FRAME_START;
   if (data[0] != expected_start || data.size() > MAX_RESPONSE_SIZE) {
@@ -359,6 +369,10 @@ void DalyBmsBle::on_daly_bms_ble_data(const std::vector<uint8_t> &data) {
   this->reset_online_status_tracker_();
 
   if (data[1] == DALY_FUNCTION_WRITE) {
+    if (data.size() != WRITE_RESPONSE_SIZE) {
+      ESP_LOGW(TAG, "Write acknowledgement has unexpected size %zu", data.size());
+      return;
+    }
     ESP_LOGD(TAG, "Write register acknowledged (reg=0x%02X%02X, value=0x%02X%02X)", data[2], data[3], data[4], data[5]);
     return;
   }
