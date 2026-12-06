@@ -1,4 +1,6 @@
 #include "daly_bms_ble.h"
+
+#include <bit>
 #include "esphome/core/log.h"
 #include "esphome/core/helpers.h"
 
@@ -1240,7 +1242,7 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
   uint64_t alarms = 0;
   for (uint8_t reg = 0x66; reg <= 0x69; reg++) {
     uint16_t value = daly_offset_get_16bit(reg);
-    alarms = (alarms << 16) | uint16_t((value << 8) | (value >> 8));
+    alarms = (alarms << 16) | uint16_t(std::rotl(value, 8));
   }
   this->publish_state_(this->errors_text_sensor_, bitmask_to_string_(ERRORS, ERRORS_SIZE, alarms));
 
