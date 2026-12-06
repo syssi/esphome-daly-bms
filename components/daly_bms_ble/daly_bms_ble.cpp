@@ -566,7 +566,6 @@ void DalyBmsBle::decode_status_data_(const std::vector<uint8_t> &data) {
   //  79   2  0x00 0x00            Temperature 7
   //  81   2  0x00 0x00            Temperature 8
   uint8_t temperature_sensors = std::min(data[104], (uint8_t) 8);
-  this->publish_state_(this->temperature_sensors_sensor_, temperature_sensors);
   for (uint8_t i = 0; i < temperature_sensors; i++) {
     this->publish_state_(this->temperatures_[i].temperature_sensor_, daly_temperature(daly_get_16bit(67 + (i * 2))));
   }
