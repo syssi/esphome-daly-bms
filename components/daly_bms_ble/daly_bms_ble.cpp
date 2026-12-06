@@ -177,6 +177,21 @@ static float daly_temperature(uint16_t raw) {
   return raw - 40.0f;
 }
 
+// Buffer size of an alarm bitmask formatted by format_bitmask_hex(): "0x", 16 digits and the terminator
+static constexpr size_t BITMASK_HEX_SIZE = 2 + 16 + 1;
+
+// Formats the 64-bit alarm bitmask as "0x" followed by 16 uppercase digits. Writes into the caller's
+// buffer instead of allocating a string.
+static const char *format_bitmask_hex(char (&buffer)[BITMASK_HEX_SIZE], uint64_t mask) {
+  buffer[0] = '0';
+  buffer[1] = 'x';
+  for (size_t i = 0; i < 16; i++) {
+    buffer[2 + i] = format_hex_pretty_char((mask >> (60 - i * 4)) & 0x0F);
+  }
+  buffer[BITMASK_HEX_SIZE - 1] = '\0';
+  return buffer;
+}
+
 static void log_frame_hex(const char *tag, const char *label, const std::vector<uint8_t> &data) {
   constexpr size_t chunk = 96;
   ESP_LOGI(tag, "%s (%zu bytes):", label, data.size());
@@ -622,6 +637,8 @@ void DalyBmsBle::decode_status_data_(const std::vector<uint8_t> &data) {
   ESP_LOGVV(TAG, "Alarm bitmask: %llu", daly_get_64bit(119));
   this->publish_state_(this->error_bitmask_sensor_, daly_get_64bit(119) * 1.0f);
   this->publish_state_(this->errors_text_sensor_, bitmask_to_string_(ERRORS, ERRORS_SIZE, daly_get_64bit(119)));
+  char errors_hex[BITMASK_HEX_SIZE];
+  this->publish_state_(this->errors_bitmask_hex_text_sensor_, format_bitmask_hex(errors_hex, daly_get_64bit(119)));
 
   if (data.size() == 3 + DALY_FRAME_LEN_STATUS_80_REGISTERS + 2) {
     // 127   2  0x00 0x00            Cell balance bitmask 1-16
@@ -989,6 +1006,7 @@ void DalyBmsBle::dump_config() {  // NOLINT(google-readability-function-size,rea
   LOG_BINARY_SENSOR("", "Precharging", this->precharging_binary_sensor_);
 
   LOG_TEXT_SENSOR("", "Errors", this->errors_text_sensor_);
+  LOG_TEXT_SENSOR("", "Errors Bitmask Hex", this->errors_bitmask_hex_text_sensor_);
   LOG_TEXT_SENSOR("", "Battery Status", this->battery_status_text_sensor_);
   LOG_TEXT_SENSOR("", "Software Version", this->software_version_text_sensor_);
   LOG_TEXT_SENSOR("", "Hardware Version", this->hardware_version_text_sensor_);
@@ -1052,6 +1070,7 @@ void DalyBmsBle::publish_device_unavailable_() {
     this->publish_state_(temp.temperature_sensor_, NAN);
   this->publish_state_(this->battery_status_text_sensor_, "Offline");
   this->publish_state_(this->errors_text_sensor_, "Offline");
+  this->publish_state_(this->errors_bitmask_hex_text_sensor_, "Offline");
 }
 
 void DalyBmsBle::publish_state_(binary_sensor::BinarySensor *binary_sensor, const bool &state) {
@@ -1245,6 +1264,8 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
     alarms = (alarms << 16) | uint16_t(std::rotl(value, 8));
   }
   this->publish_state_(this->errors_text_sensor_, bitmask_to_string_(ERRORS, ERRORS_SIZE, alarms));
+  char errors_hex[BITMASK_HEX_SIZE];
+  this->publish_state_(this->errors_bitmask_hex_text_sensor_, format_bitmask_hex(errors_hex, alarms));
 
   ESP_LOGI(TAG, "[P81] RT2: status=%s  capacity=%.1fAh  cycles=%u  bal=%u  chg_mos=%u  dis_mos=%u  mosfet_temp=%.0f°C",
            status == 0   ? LOG_STR_LITERAL("Idle")

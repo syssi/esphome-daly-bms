@@ -423,3 +423,5 @@ text_sensor:
     daly_bms_ble_id: bms0
     errors:
       name: "errors"
+    errors_bitmask_hex:
+      name: "errors bitmask hex"

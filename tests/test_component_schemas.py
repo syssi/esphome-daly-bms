@@ -1,5 +1,6 @@
 """Schema structure tests for daly_bms_ble ESPHome component modules."""
 
+import logging
 from pathlib import Path
 import sys
 
@@ -199,6 +200,7 @@ class TestTextSensorConstants:
     def test_text_sensors_list(self):
         assert text_sensor.CONF_BATTERY_STATUS in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_ERRORS in text_sensor.TEXT_SENSORS
+        assert text_sensor.CONF_ERRORS_BITMASK_HEX in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_SOFTWARE_VERSION in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_HARDWARE_VERSION in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_PLATFORM_VERSION in text_sensor.TEXT_SENSORS
@@ -237,6 +239,17 @@ class TestProtocolValidation:
 
     def _assert_accepted(self, validator, protocol_version, key):
         _final_validate(validator, protocol_version, {key: {}})
+
+    def test_error_bitmask_is_deprecated(self, caplog):
+        with caplog.at_level(logging.WARNING):
+            sensor._warn_deprecated_error_bitmask({"error_bitmask": {}})
+        assert "'error_bitmask' is deprecated" in caplog.text
+        assert "errors_bitmask_hex" in caplog.text
+
+    def test_other_sensors_are_not_deprecated(self, caplog):
+        with caplog.at_level(logging.WARNING):
+            sensor._warn_deprecated_error_bitmask({"total_voltage": {}})
+        assert caplog.text == ""
 
     def test_p81_rejects_d2_only_entities(self):
         from esphome.const import CONF_FACTORY_RESET
@@ -289,6 +302,11 @@ class TestProtocolValidation:
                 text_sensor.FINAL_VALIDATE_SCHEMA,
                 protocol_version,
                 text_sensor.CONF_ERRORS,
+            )
+            self._assert_accepted(
+                text_sensor.FINAL_VALIDATE_SCHEMA,
+                protocol_version,
+                text_sensor.CONF_ERRORS_BITMASK_HEX,
             )
 
     def test_every_number_without_p81_register_is_rejected_on_p81(self):

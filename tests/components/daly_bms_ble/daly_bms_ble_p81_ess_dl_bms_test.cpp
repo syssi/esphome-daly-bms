@@ -284,6 +284,17 @@ TEST(DalyBmsBleEssDlBmsStatusTest, FaultStatusOfCapture) {
   EXPECT_EQ(errors.state, "Internal network communication module failure");
 }
 
+TEST(DalyBmsBleEssDlBmsStatusTest, ErrorsBitmaskHexOfCapture) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors_bitmask_hex;
+  bms.set_errors_bitmask_hex_text_sensor(&errors_bitmask_hex);
+
+  // Fault status 3 (reg 0x68) = 0x0080, published in the D2 layout of register 0x3C (bytes swapped)
+  bms.decode_p81_status_data_(P81_STATUS_FRAME);
+
+  EXPECT_EQ(errors_bitmask_hex.state, "0x0000000080000000");
+}
+
 TEST(DalyBmsBleEssDlBmsStatusTest, ErrorBitmaskIsNotPublished) {
   TestableDalyBmsBle bms;
   sensor::Sensor error_bitmask;
