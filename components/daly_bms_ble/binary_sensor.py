@@ -24,8 +24,16 @@ CODEOWNERS = ["@syssi"]
 
 CONF_BALANCING = "balancing"
 CONF_ONLINE_STATUS = "online_status"
+CONF_HEATING = "heating"
+CONF_FAN = "fan"
+CONF_CHARGER_DETECTED = "charger_detected"
+CONF_LOAD_DETECTED = "load_detected"
 
 ICON_BALANCING = "mdi:battery-heart-variant"
+ICON_HEATING = "mdi:radiator"
+ICON_FAN = "mdi:fan"
+ICON_CHARGER_DETECTED = "mdi:power-plug-battery"
+ICON_LOAD_DETECTED = "mdi:power-plug"
 
 # key: binary_sensor_schema kwargs
 BINARY_SENSOR_DEFS = {
@@ -45,6 +53,18 @@ BINARY_SENSOR_DEFS = {
     CONF_PRECHARGING: {
         "icon": ICON_PRECHARGING,
     },
+    CONF_HEATING: {
+        "icon": ICON_HEATING,
+    },
+    CONF_FAN: {
+        "icon": ICON_FAN,
+    },
+    CONF_CHARGER_DETECTED: {
+        "icon": ICON_CHARGER_DETECTED,
+    },
+    CONF_LOAD_DETECTED: {
+        "icon": ICON_LOAD_DETECTED,
+    },
 }
 
 CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
@@ -57,6 +77,10 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
 # Binary sensors that only one protocol provides. All others are provided by both.
 BINARY_SENSOR_PROTOCOLS = {
     CONF_PRECHARGING: (PROTOCOL_VERSION_P81,),
+    CONF_HEATING: (PROTOCOL_VERSION_P81,),
+    CONF_FAN: (PROTOCOL_VERSION_P81,),
+    CONF_CHARGER_DETECTED: (PROTOCOL_VERSION_P81,),
+    CONF_LOAD_DETECTED: (PROTOCOL_VERSION_P81,),
 }
 
 FINAL_VALIDATE_SCHEMA = validate_protocol_support(BINARY_SENSOR_PROTOCOLS)

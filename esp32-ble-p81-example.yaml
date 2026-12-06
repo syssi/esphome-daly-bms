@@ -73,6 +73,14 @@ binary_sensor:
       name: "discharging"
     precharging:
       name: "precharging"
+    heating:
+      name: "heating"
+    fan:
+      name: "fan"
+    charger_detected:
+      name: "charger detected"
+    load_detected:
+      name: "load detected"
 
 sensor:
   - platform: daly_bms_ble
@@ -231,6 +239,14 @@ sensor:
       name: "min battery temperature probe"
     energy:
       name: "energy"
+    remaining_range:
+      name: "remaining range"
+    temperature_difference:
+      name: "temperature difference"
+    rsoc:
+      name: "rsoc"
+    wakeup_source:
+      name: "wakeup source"
 
   # Lifetime energy counters for the battery section of the Home Assistant energy dashboard
   - platform: integration

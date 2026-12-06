@@ -9,6 +9,7 @@ from esphome.const import (
     CONF_POWER,
     DEVICE_CLASS_BATTERY,
     DEVICE_CLASS_CURRENT,
+    DEVICE_CLASS_DISTANCE,
     DEVICE_CLASS_EMPTY,
     DEVICE_CLASS_ENERGY,
     DEVICE_CLASS_POWER,
@@ -21,6 +22,7 @@ from esphome.const import (
     UNIT_AMPERE,
     UNIT_CELSIUS,
     UNIT_EMPTY,
+    UNIT_KILOMETER,
     UNIT_PERCENT,
     UNIT_VOLT,
     UNIT_WATT,
@@ -60,6 +62,10 @@ CONF_BALANCE_CURRENT = "balance_current"
 CONF_MOSFET_TEMPERATURE = "mosfet_temperature"
 CONF_BOARD_TEMPERATURE = "board_temperature"
 CONF_MAX_BATTERY_TEMPERATURE = "max_battery_temperature"
+CONF_REMAINING_RANGE = "remaining_range"
+CONF_TEMPERATURE_DIFFERENCE = "temperature_difference"
+CONF_RSOC = "rsoc"
+CONF_WAKEUP_SOURCE = "wakeup_source"
 CONF_MAX_BATTERY_TEMPERATURE_PROBE = "max_battery_temperature_probe"
 CONF_MIN_BATTERY_TEMPERATURE = "min_battery_temperature"
 CONF_MIN_BATTERY_TEMPERATURE_PROBE = "min_battery_temperature_probe"
@@ -257,6 +263,35 @@ SENSOR_DEFS = {
         "device_class": DEVICE_CLASS_ENERGY,
         "state_class": STATE_CLASS_TOTAL_INCREASING,
     },
+    CONF_REMAINING_RANGE: {
+        "unit_of_measurement": UNIT_KILOMETER,
+        "icon": "mdi:map-marker-distance",
+        "accuracy_decimals": 1,
+        "device_class": DEVICE_CLASS_DISTANCE,
+        "state_class": STATE_CLASS_MEASUREMENT,
+    },
+    CONF_TEMPERATURE_DIFFERENCE: {
+        "unit_of_measurement": UNIT_CELSIUS,
+        "icon": "mdi:thermometer-lines",
+        "accuracy_decimals": 0,
+        "device_class": DEVICE_CLASS_EMPTY,
+        "state_class": STATE_CLASS_MEASUREMENT,
+    },
+    CONF_RSOC: {
+        "unit_of_measurement": UNIT_PERCENT,
+        "icon": "mdi:battery-50",
+        "accuracy_decimals": 1,
+        "device_class": DEVICE_CLASS_EMPTY,
+        "state_class": STATE_CLASS_MEASUREMENT,
+    },
+    # Raw value: its encoding isn't confirmed (an ESS-DL-BMS reports 17)
+    CONF_WAKEUP_SOURCE: {
+        "unit_of_measurement": UNIT_EMPTY,
+        "icon": "mdi:alarm",
+        "accuracy_decimals": 0,
+        "device_class": DEVICE_CLASS_EMPTY,
+        "entity_category": ENTITY_CATEGORY_DIAGNOSTIC,
+    },
 }
 
 _CELL_VOLTAGE_SCHEMA = sensor.sensor_schema(
@@ -311,6 +346,10 @@ CONFIG_SCHEMA = cv.All(
 SENSOR_PROTOCOLS = {
     CONF_ERROR_BITMASK: (PROTOCOL_VERSION_D2,),
     CONF_ENERGY: (PROTOCOL_VERSION_P81,),
+    CONF_REMAINING_RANGE: (PROTOCOL_VERSION_P81,),
+    CONF_TEMPERATURE_DIFFERENCE: (PROTOCOL_VERSION_P81,),
+    CONF_RSOC: (PROTOCOL_VERSION_P81,),
+    CONF_WAKEUP_SOURCE: (PROTOCOL_VERSION_P81,),
     CONF_MAX_BATTERY_TEMPERATURE_PROBE: (PROTOCOL_VERSION_P81,),
     CONF_MIN_BATTERY_TEMPERATURE_PROBE: (PROTOCOL_VERSION_P81,),
     **dict.fromkeys(CELLS[32:], (PROTOCOL_VERSION_P81,)),
