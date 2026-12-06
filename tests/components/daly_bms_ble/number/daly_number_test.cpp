@@ -64,6 +64,23 @@ TEST(DalyBmsBleNumberTest, RoundsIncrementedValue) {
 
   ASSERT_EQ(bms.queue_size(), 1);
   EXPECT_EQ(bms.queued_value(), 22);
+  // The published state is the written value, not the unrounded input
+  EXPECT_EQ(soc.state, 22 / 10.0f);
+}
+
+TEST(DalyBmsBleNumberTest, PublishesWrittenValueWithOffset) {
+  TestableDalyBmsBle bms;
+  TestableDalyNumber overcurrent;
+  overcurrent.set_parent(&bms);
+  overcurrent.set_holding_register(0x0093);
+  overcurrent.set_factor(10.0f);
+  overcurrent.set_offset(30000.0f);
+
+  overcurrent.control(105.36f);
+
+  ASSERT_EQ(bms.queue_size(), 1);
+  EXPECT_EQ(bms.queued_value(), 31054);
+  EXPECT_EQ(overcurrent.state, (31054 - 30000.0f) / 10.0f);
 }
 
 TEST(DalyBmsBleNumberTest, ConvertsWithFactorAndOffset) {

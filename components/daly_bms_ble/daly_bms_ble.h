@@ -1,8 +1,6 @@
 #pragma once
 
-#include <algorithm>
 #include <array>
-#include <cmath>
 #include "esphome/core/component.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/number/number.h"
@@ -18,14 +16,6 @@
 #endif
 
 namespace esphome::daly_bms_ble {
-
-// Converts a number value to its raw register value. Rounds instead of
-// truncating: a value like 2.2 can be stored as 2.1999998, which would
-// otherwise become 21 instead of 22 with factor 10.
-inline uint16_t number_to_register_value(float value, float factor, float offset) {
-  float raw = std::round(value * factor + offset);
-  return static_cast<uint16_t>(std::clamp(raw, 0.0f, 65535.0f));
-}
 
 #ifdef USE_ESP32
 namespace espbt = esphome::esp32_ble_tracker;
