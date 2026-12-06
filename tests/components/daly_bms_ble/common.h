@@ -29,6 +29,7 @@ class TestableDalyBmsBle : public DalyBmsBle {
   using DalyBmsBle::decode_p81_cells_data_;
   using DalyBmsBle::decode_p81_status_data_;
   using DalyBmsBle::decode_p81_version_data_;
+  using DalyBmsBle::decode_p81_settings_data_;
   using DalyBmsBle::on_daly_bms_ble_data;
 
   using DalyBmsBle::CommandQueue;
@@ -36,6 +37,9 @@ class TestableDalyBmsBle : public DalyBmsBle {
   using DalyBmsBle::advance_command_queue_;
 
   uint8_t queue_size() const { return queue_.size(); }
+  uint16_t queued_address() const { return queue_.front().address; }
+  uint16_t queued_value() const { return queue_.front().value; }
+  uint8_t queued_function() const { return queue_.front().function; }
   bool command_pending() const { return queue_.pending(); }
   void reset_queue() { queue_.reset(); }
 };

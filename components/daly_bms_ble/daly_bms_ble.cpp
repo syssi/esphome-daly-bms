@@ -31,8 +31,6 @@ static const uint8_t DALY_FRAME_START = 0xD2;
 static const uint8_t DALY_FRAME_START_P81_REQ = 0x81;
 static const uint8_t DALY_FRAME_START_P81_RESP = 0x51;
 
-static const uint8_t DALY_PROTOCOL_D2 = 0xD2;
-static const uint8_t DALY_PROTOCOL_P81 = 0x81;
 static const uint8_t DALY_FRAME_START2 = 0x03;
 
 static const uint8_t DALY_FUNCTION_READ = 0x03;
@@ -50,6 +48,11 @@ static const uint8_t DALY_FRAME_LEN_SETTINGS = 41 * 2;
 static const uint8_t DALY_FRAME_LEN_VERSIONS = 32 * 2;
 static const uint8_t DALY_FRAME_LEN_PASSWORD = 3 * 2;
 static const uint8_t DALY_FRAME_LEN_BALANCER_SWITCH = 1 * 2;
+
+// DL (0x81) protocol register addresses
+static const uint16_t DALY_P81_REGISTER_BALANCER_SWITCH = 0x0119;
+static const uint16_t DALY_P81_REGISTER_CHARGING_SWITCH = 0x0121;
+static const uint16_t DALY_P81_REGISTER_DISCHARGING_SWITCH = 0x0122;
 
 // DL (0x81) protocol command start addresses
 static const uint16_t DALY_COMMAND_REQ_P81_CELLS_START = 0x0000;
@@ -320,7 +323,6 @@ void DalyBmsBle::update() {
     this->queue_command_(DALY_FUNCTION_READ, DALY_COMMAND_REQ_P81_SETTINGS3_START, DALY_FRAME_LEN_P81_SETTINGS3 / 2);
     this->queue_command_(DALY_FUNCTION_READ, DALY_COMMAND_REQ_P81_SETTINGS4_START, DALY_FRAME_LEN_P81_SETTINGS4 / 2);
     this->queue_command_(DALY_FUNCTION_READ, DALY_COMMAND_REQ_P81_SETTINGS5_START, DALY_FRAME_LEN_P81_SETTINGS5 / 2);
-    this->queue_command_(DALY_FUNCTION_READ, DALY_COMMAND_REQ_BALANCER_SWITCH, DALY_FRAME_LEN_BALANCER_SWITCH / 2);
   } else {
     this->queue_command_(DALY_FUNCTION_READ, DALY_COMMAND_REQ_STATUS_START, this->status_registers_);
     this->queue_command_(DALY_FUNCTION_READ, DALY_COMMAND_REQ_SETTINGS_START, DALY_FRAME_LEN_SETTINGS / 2);
@@ -382,7 +384,7 @@ void DalyBmsBle::on_daly_bms_ble_data(const std::vector<uint8_t> &data) {
         this->decode_p81_version_data_(data);
         break;
       case DALY_COMMAND_REQ_P81_SETTINGS1_START:
-        log_frame_hex(TAG, "[P81] Settings registers 0x0100-0x0150", data);
+        this->decode_p81_settings_data_(data);
         break;
       case DALY_COMMAND_REQ_P81_SETTINGS2_START:
         log_frame_hex(TAG, "[P81] Settings registers 0x0151-0x0177", data);
@@ -395,9 +397,6 @@ void DalyBmsBle::on_daly_bms_ble_data(const std::vector<uint8_t> &data) {
         break;
       case DALY_COMMAND_REQ_P81_SETTINGS5_START:
         log_frame_hex(TAG, "[P81] Settings registers 0x024B-0x024C", data);
-        break;
-      case DALY_COMMAND_REQ_BALANCER_SWITCH:
-        this->decode_balancer_switch_data_(data);
         break;
       default:
         char hex_buf[format_hex_pretty_size(MAX_HEX_DUMP_BYTES)];
@@ -767,10 +766,44 @@ void DalyBmsBle::decode_settings_data_(const std::vector<uint8_t> &data) {
 
   //  85   2  0x7F 0x8B   CRC
 
-  for (auto &[address, sn] : this->settings_numbers_) {
-    uint16_t raw = daly_get_16bit(3 + (address - 0x0080) * 2);
+  this->publish_settings_numbers_(data, DALY_COMMAND_REQ_SETTINGS_START);
+}
+
+void DalyBmsBle::publish_settings_numbers_(const std::vector<uint8_t> &data, uint16_t start_address) {
+  // data: [start] [function] [data_len] [registers...] [crc_lo] [crc_hi]
+  const size_t register_count = data[2] / 2;
+  for (auto &sn : this->settings_numbers_) {
+    if (sn.address == DALY_REGISTER_UNSUPPORTED || sn.address < start_address ||
+        sn.address >= start_address + register_count)
+      continue;
+    size_t i = 3 + (sn.address - start_address) * 2;
+    uint16_t raw = (uint16_t(data[i]) << 8) | uint16_t(data[i + 1]);
     this->publish_state_(sn.number, (raw - sn.offset) / sn.factor);
   }
+}
+
+void DalyBmsBle::decode_p81_settings_data_(const std::vector<uint8_t> &data) {
+  if (data.size() != DALY_FRAME_LEN_P81_SETTINGS1 + 5 || data[2] != DALY_FRAME_LEN_P81_SETTINGS1) {
+    ESP_LOGW(TAG, "decode_p81_settings_data_: unexpected frame size %zu", data.size());
+    return;
+  }
+  log_frame_hex(TAG, "[P81] Settings registers 0x0100-0x0150", data);
+
+  auto daly_register = [&](uint16_t address) -> uint16_t {
+    size_t i = 3 + (address - DALY_COMMAND_REQ_P81_SETTINGS1_START) * 2;
+    return (uint16_t(data[i]) << 8) | uint16_t(data[i + 1]);
+  };
+
+  // 0x0119  Balance switch (0: off, 1: on)
+  this->publish_state_(this->balancer_switch_, daly_register(DALY_P81_REGISTER_BALANCER_SWITCH) == 1);
+
+  // 0x0121  Charging MOS switch control (0: off, 1: on)
+  this->publish_state_(this->charging_switch_, daly_register(DALY_P81_REGISTER_CHARGING_SWITCH) == 1);
+
+  // 0x0122  Discharging MOS switch control (0: off, 1: on)
+  this->publish_state_(this->discharging_switch_, daly_register(DALY_P81_REGISTER_DISCHARGING_SWITCH) == 1);
+
+  this->publish_settings_numbers_(data, DALY_COMMAND_REQ_P81_SETTINGS1_START);
 }
 
 void DalyBmsBle::decode_balancer_switch_data_(const std::vector<uint8_t> &data) {

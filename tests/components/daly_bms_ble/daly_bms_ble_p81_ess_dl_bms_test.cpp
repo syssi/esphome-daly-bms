@@ -15,7 +15,7 @@ TEST(DalyBmsBleEssDlBmsCellsTest, WrongFrameSizeIsRejected) {
   sensor::Sensor voltage;
   bms.set_total_voltage_sensor(&voltage);
 
-  bms.decode_p81_cells_data_(P81_BALANCER_SWITCH_FRAME_ON);
+  bms.decode_p81_cells_data_(P81_REGISTER_0X00CF_FRAME);
 
   EXPECT_FALSE(voltage.has_state());
 }
@@ -160,7 +160,7 @@ TEST(DalyBmsBleEssDlBmsStatusTest, WrongFrameSizeIsRejected) {
   text_sensor::TextSensor status;
   bms.set_battery_status_text_sensor(&status);
 
-  bms.decode_p81_status_data_(P81_BALANCER_SWITCH_FRAME_ON);
+  bms.decode_p81_status_data_(P81_REGISTER_0X00CF_FRAME);
 
   EXPECT_EQ(status.state, "");
 }
@@ -309,33 +309,93 @@ TEST(DalyBmsBleEssDlBmsStatusTest, DispatchedViaOnData) {
   EXPECT_NEAR(capacity.state, 271.2f, 0.01f);
 }
 
-// ── Balancer switch frame (reg 0x00CF) ───────────────────────────────────────
+// ── Settings frame (reg 0x0100-0x0150) ───────────────────────────────────────
 
-TEST(DalyBmsBleEssDlBmsBalancerSwitchTest, SwitchOn) {
+TEST(DalyBmsBleEssDlBmsSettingsTest, NullEntitiesDoNotCrash) {
+  TestableDalyBmsBle bms;
+  bms.decode_p81_settings_data_(P81_SETTINGS_FRAME);
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, WrongFrameSizeIsRejected) {
   TestableDalyBmsBle bms;
   TestSwitch balancer;
   bms.set_balancer_switch(&balancer);
 
-  bms.decode_balancer_switch_data_(P81_BALANCER_SWITCH_FRAME_ON);
+  bms.decode_p81_settings_data_(P81_REGISTER_0X00CF_FRAME);
+
+  EXPECT_FALSE(balancer.state);
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, Switches) {
+  TestableDalyBmsBle bms;
+  TestSwitch balancer, charging, discharging;
+  bms.set_balancer_switch(&balancer);
+  bms.set_charging_switch(&charging);
+  bms.set_discharging_switch(&discharging);
+
+  bms.decode_p81_settings_data_(P81_SETTINGS_FRAME);
 
   EXPECT_TRUE(balancer.state);
+  EXPECT_TRUE(charging.state);
+  EXPECT_TRUE(discharging.state);
 }
 
-TEST(DalyBmsBleEssDlBmsBalancerSwitchTest, NullSwitchDoesNotCrash) {
+TEST(DalyBmsBleEssDlBmsSettingsTest, NumbersUseP81Registers) {
   TestableDalyBmsBle bms;
-  bms.decode_balancer_switch_data_(P81_BALANCER_SWITCH_FRAME_ON);
+  TestNumber boards, cells, temps, battery_type, reference, soc, balancing_voltage, balancing_difference;
+  bms.register_settings_number(0x0102, &boards, 1.0f, 0.0f);
+  bms.register_settings_number(0x0103, &cells, 1.0f, 0.0f);
+  bms.register_settings_number(0x0106, &temps, 1.0f, 0.0f);
+  bms.register_settings_number(0x0113, &battery_type, 1.0f, 0.0f);
+  bms.register_settings_number(0x0114, &reference, 1.0f, 0.0f);
+  bms.register_settings_number(0x0116, &soc, 10.0f, 0.0f);
+  bms.register_settings_number(0x011A, &balancing_voltage, 1.0f, 0.0f);
+  bms.register_settings_number(0x011B, &balancing_difference, 1.0f, 0.0f);
+
+  bms.decode_p81_settings_data_(P81_SETTINGS_FRAME);
+
+  EXPECT_FLOAT_EQ(boards.state, 1.0f);
+  EXPECT_FLOAT_EQ(cells.state, 16.0f);
+  EXPECT_FLOAT_EQ(temps.state, 4.0f);
+  EXPECT_FLOAT_EQ(battery_type.state, 0.0f);
+  EXPECT_FLOAT_EQ(reference.state, 3200.0f);
+  EXPECT_NEAR(soc.state, 83.4f, 0.01f);
+  EXPECT_FLOAT_EQ(balancing_voltage.state, 3400.0f);
+  EXPECT_FLOAT_EQ(balancing_difference.state, 20.0f);
 }
 
-TEST(DalyBmsBleEssDlBmsBalancerSwitchTest, DispatchedViaOnData) {
+TEST(DalyBmsBleEssDlBmsSettingsTest, UnsupportedNumberIsNotPublished) {
+  TestableDalyBmsBle bms;
+  TestNumber rated_capacity;
+  bms.register_settings_number(DALY_REGISTER_UNSUPPORTED, &rated_capacity, 10.0f, 0.0f);
+
+  bms.decode_p81_settings_data_(P81_SETTINGS_FRAME);
+
+  EXPECT_FALSE(rated_capacity.has_state());
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, DispatchedViaOnData) {
+  TestableDalyBmsBle bms;
+  bms.set_protocol_version(0x81);
+  TestSwitch charging;
+  bms.set_charging_switch(&charging);
+
+  bms.queue_command_(0x03, 0x0100, 0x51);
+  bms.on_daly_bms_ble_data(P81_SETTINGS_FRAME);
+
+  EXPECT_TRUE(charging.state);
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, Register0x00CFDoesNotPublishBalancer) {
   TestableDalyBmsBle bms;
   bms.set_protocol_version(0x81);
   TestSwitch balancer;
   bms.set_balancer_switch(&balancer);
 
   bms.queue_command_(0x03, 0x00CF, 1);
-  bms.on_daly_bms_ble_data(P81_BALANCER_SWITCH_FRAME_ON);
+  bms.on_daly_bms_ble_data(P81_REGISTER_0X00CF_FRAME);
 
-  EXPECT_TRUE(balancer.state);
+  EXPECT_FALSE(balancer.state);
 }
 
 // ── Version frame (reg 0x0178-0x01C1) ────────────────────────────────────────
@@ -350,7 +410,7 @@ TEST(DalyBmsBleEssDlBmsVersionTest, WrongFrameSizeIsRejected) {
   text_sensor::TextSensor sw_version;
   bms.set_software_version_text_sensor(&sw_version);
 
-  bms.decode_p81_version_data_(P81_BALANCER_SWITCH_FRAME_ON);
+  bms.decode_p81_version_data_(P81_REGISTER_0X00CF_FRAME);
 
   EXPECT_EQ(sw_version.state, "");
 }

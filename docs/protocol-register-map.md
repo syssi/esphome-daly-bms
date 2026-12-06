@@ -88,49 +88,33 @@ p81 reads it as a separate "RT2" frame (62 registers from 0x0041).
 
 ## Settings Registers
 
-| Data point | D2 register | p81 register | Offset |
-|---|---|---|---|
-| Rated capacity | 0x0080 | 0x0100 | **+0x0080** |
-| Cell reference voltage | 0x0081 | 0x0101 | +0x0080 |
-| Acquisition board count | 0x0082 | 0x0102 | +0x0080 |
-| Board 1 cell count | 0x0083 | 0x0103 | +0x0080 |
-| Board 2 cell count | 0x0084 | 0x0104 | +0x0080 |
-| Board 3 cell count | 0x0085 | 0x0105 | +0x0080 |
-| Board 1 temperature sensor count | 0x0086 | 0x0106 | +0x0080 |
-| Board 2 temperature sensor count | 0x0087 | 0x0107 | +0x0080 |
-| Board 3 temperature sensor count | 0x0088 | 0x0108 | +0x0080 |
-| Battery type | 0x0089 | 0x0109 | +0x0080 |
-| Sleep wait time | 0x008A | 0x010A | +0x0080 |
-| Warning: cell overvoltage | 0x008B | 0x010B | +0x0080 |
-| Alarm: cell overvoltage | 0x008C | 0x010C | +0x0080 |
-| Warning: cell undervoltage | 0x008D | 0x010D | +0x0080 |
-| Alarm: cell undervoltage | 0x008E | 0x010E | +0x0080 |
-| Warning: total overvoltage | 0x008F | 0x010F | +0x0080 |
-| Alarm: total overvoltage | 0x0090 | 0x0110 | +0x0080 |
-| Warning: total undervoltage | 0x0091 | 0x0111 | +0x0080 |
-| Alarm: total undervoltage | 0x0092 | 0x0112 | +0x0080 |
-| Warning: charge overcurrent | 0x0093 | 0x0113 | +0x0080 |
-| Alarm: charge overcurrent | 0x0094 | 0x0114 | +0x0080 |
-| Warning: discharge overcurrent | 0x0095 | 0x0115 | +0x0080 |
-| Alarm: discharge overcurrent | 0x0096 | 0x0116 | +0x0080 |
-| Warning: charge overtemperature | 0x0097 | 0x0117 | +0x0080 |
-| Alarm: charge overtemperature | 0x0098 | 0x0118 | +0x0080 |
-| Warning: charge undertemperature | 0x0099 | 0x0119 | +0x0080 |
-| Alarm: charge undertemperature | 0x009A | 0x011A | +0x0080 |
-| Warning: discharge overtemperature | 0x009B | 0x011B | +0x0080 |
-| Alarm: discharge overtemperature | 0x009C | 0x011C | +0x0080 |
-| Warning: discharge undertemperature | 0x009D | 0x011D | +0x0080 |
-| Alarm: discharge undertemperature | 0x009E | 0x011E | +0x0080 |
-| Balancer activation voltage | 0x00A3 | 0x0123 | +0x0080 |
-| Balancer voltage difference | 0x00A4 | 0x0124 | +0x0080 |
-| Charging MOS switch | 0x00A5 | — | — |
-| Discharging MOS switch | 0x00A6 | — | — |
-| SOC setting | 0x00A7 | 0x0127 | +0x0080 |
-| MOS overtemperature alarm | 0x00A8 | 0x0128 | +0x0080 |
+The p81 settings block is **not** the D2 block at another base address: its
+layout differs. The p81 addresses are confirmed by the settings frame of an
+ESS-DL-BMS (`docs/pdus/ess-dl-bms-41_260321_0323.txt`).
 
-> **The settings offset is exactly +0x0080 (128) throughout** — no
-> exceptions among the shared parameters. The settings blocks are
-> structurally identical; only the base address differs.
+| Data point | D2 register | p81 register | Value in the p81 capture |
+|---|---|---|---|
+| Rated capacity | 0x0080 (16 bit, 0.1 Ah) | 0x0109–0x010A (32 bit, 0.001 Ah) | 314000 → 314 Ah |
+| Cell reference voltage | 0x0081 | 0x0114 | 3200 mV |
+| Acquisition board count | 0x0082 | 0x0102 | 1 |
+| Board 1 cell count | 0x0083 | 0x0103 | 16 |
+| Board 2 cell count | 0x0084 | 0x0104 | 0 |
+| Board 3 cell count | 0x0085 | 0x0105 | 0 |
+| Board 1 temperature sensor count | 0x0086 | 0x0106 | 4 |
+| Board 2 temperature sensor count | 0x0087 | 0x0107 | 0 |
+| Board 3 temperature sensor count | 0x0088 | 0x0108 | 0 |
+| Battery type (0: LFP, 1: NMC, 2: LTO, 3: sodium-ion p81 only) | 0x0089 | 0x0113 | 0 |
+| Sleep wait time | 0x008A | 0x0115 (unverified) | 0xFFFF |
+| SOC setting | 0x00A7 | 0x0116 | 834 → 83.4 % |
+| Balance switch | 0x00CF | 0x0119 | 1 |
+| Balancer activation voltage | 0x00A3 | 0x011A | 3400 mV |
+| Balancer voltage difference | 0x00A4 | 0x011B | 20 mV |
+| Charging MOS switch | 0x00A5 | 0x0121 | 1 |
+| Discharging MOS switch | 0x00A6 | 0x0122 | 1 |
+| Warning / alarm thresholds | 0x008B–0x00A2, 0x00A8 | different layout from 0x01C3 | |
+
+> 0x00A4–0x00AD is an alarm block on p81 devices, so the D2 addresses of the
+> MOS switches must not be written there.
 
 ---
 
@@ -138,12 +122,23 @@ p81 reads it as a separate "RT2" frame (62 registers from 0x0041).
 
 | Command | D2 address | p81 address | Register count |
 |---|---|---|---|
-| Balancer switch (read / write) | 0x00CF | 0x00CF | 1 |
+| Balancer switch (read / write) | 0x00CF | 0x0119 (settings block) | 1 |
 | Firmware / hardware version | 0x00A9 | 0x0178 | 32 (D2) / 74 (p81) |
 | Password (D2 only) | 0x00C9 | — | 3 |
+| Restart (value 1) | 0x00F0 | 0x00F0 | 1 |
+| Shutdown / sleep (value 1) | 0x00F1 | 0x00F1 | 1 |
+| Reset current to zero (value 1) | 0x00F2 | 0x00F2 | 1 |
+| Reset (D2) / current calibration value (p81, offset 30000) | 0x00F3 | 0x00F3 | 1 |
+| Aging mode (p81) | — | 0x00FD | 1 |
+| Power off mode (p81) | — | 0x00FE | 1 |
+| Clear local data (p81) | — | 0x00FF | 1 |
 
-> Register **0x00CF is identical in both protocols** — the only register
-> outside the cell block that carries no offset.
+> To reset the current on p81 devices, write 0x00F2 = 1 and 0x00F3 = 30000
+> (0 A), either in one frame (`81 10 00 F2 00 02 …`) or as two single register
+> writes.
+
+> Reading 0x00CF on a p81 device returns 0xFFFF: the register isn't
+> implemented there.
 
 ---
 
@@ -154,6 +149,7 @@ p81 reads it as a separate "RT2" frame (62 registers from 0x0041).
 | Cells (0x0000–) | — | same base address, p81 has more slots |
 | Temperatures, voltage, current, SOC | **+0x10** | 16 extra cell slots in p81 |
 | Status, capacity, MOSFETs | variable (+0x0E–+0x20) | p81 inserts additional fields |
-| Settings | **+0x0080** | different base address |
-| Balancer switch | 0 | identical |
+| Settings | no constant offset | different base address and layout |
+| Balancer switch | 0x00CF → 0x0119 | part of the p81 settings block |
+| Restart, shutdown, reset current | 0 | identical |
 | Version | different | different address and frame size |
