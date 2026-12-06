@@ -79,8 +79,6 @@ button:
 sensor:
   - platform: daly_bms_ble
     daly_bms_ble_id: bms0
-    error_bitmask:
-      name: "error bitmask"
     total_voltage:
       name: "total voltage"
     current:
@@ -283,6 +281,8 @@ text_sensor:
       name: "battery status"
     errors:
       name: "errors"
+    errors_bitmask_hex:
+      name: "errors bitmask hex"
 
 switch:
   - platform: daly_bms_ble
