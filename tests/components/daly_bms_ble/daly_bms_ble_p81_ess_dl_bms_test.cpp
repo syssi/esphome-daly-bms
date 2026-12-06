@@ -121,6 +121,24 @@ TEST(DalyBmsBleEssDlBmsCellsTest, FourTemperaturesAt22Celsius) {
   EXPECT_NEAR(t4.state, 22.0f, 0.1f);
 }
 
+TEST(DalyBmsBleEssDlBmsCellsTest, TemperatureWithoutSensorIsNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor t1, t2;
+  bms.set_temperature_sensor(0, &t1);
+  bms.set_temperature_sensor(1, &t2);
+
+  auto frame = P81_CELLS_FRAME;
+  const size_t t1_offset = 3 + 0x30 * 2;
+  frame[t1_offset] = 0x00;  // Temperature 1 = 0x0000
+  frame[t1_offset + 1] = 0x00;
+  frame[t1_offset + 2] = 0x00;  // Temperature 2 = 0x00FF
+  frame[t1_offset + 3] = 0xFF;
+  bms.decode_p81_cells_data_(frame);
+
+  EXPECT_TRUE(std::isnan(t1.state));
+  EXPECT_TRUE(std::isnan(t2.state));
+}
+
 TEST(DalyBmsBleEssDlBmsCellsTest, PowerCalculation) {
   TestableDalyBmsBle bms;
   sensor::Sensor power, charging_power, discharging_power;
@@ -235,6 +253,24 @@ TEST(DalyBmsBleEssDlBmsStatusTest, BoardTemperature) {
   bms.decode_p81_status_data_(P81_STATUS_FRAME);
 
   EXPECT_NEAR(board_temp.state, 30.0f, 0.1f);
+}
+
+TEST(DalyBmsBleEssDlBmsStatusTest, TemperaturesWithoutSensorAreNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor mosfet_temp, board_temp;
+  bms.set_mosfet_temperature_sensor(&mosfet_temp);
+  bms.set_board_temperature_sensor(&board_temp);
+
+  auto frame = P81_STATUS_FRAME;
+  const size_t mosfet_offset = 3 + (0x5A - 0x41) * 2;
+  frame[mosfet_offset] = 0x00;  // MOSFET temperature = 0x0000
+  frame[mosfet_offset + 1] = 0x00;
+  frame[mosfet_offset + 2] = 0x00;  // Board temperature = 0x00FF
+  frame[mosfet_offset + 3] = 0xFF;
+  bms.decode_p81_status_data_(frame);
+
+  EXPECT_TRUE(std::isnan(mosfet_temp.state));
+  EXPECT_TRUE(std::isnan(board_temp.state));
 }
 
 TEST(DalyBmsBleEssDlBmsStatusTest, MaxBatteryTemperature) {

@@ -167,6 +167,14 @@ static constexpr const char *const ERRORS[ERRORS_SIZE] = {
     "Critical: Discharging temperature too low",
 };
 
+// Temperature registers hold the value + 40 °C. A raw value of 0 or 255 means the sensor
+// isn't connected, which would otherwise be published as -40 °C or 215 °C.
+static float daly_temperature(uint16_t raw) {
+  if (raw == 0 || raw == 255)
+    return NAN;
+  return raw - 40.0f;
+}
+
 static void log_frame_hex(const char *tag, const char *label, const std::vector<uint8_t> &data) {
   constexpr size_t chunk = 96;
   ESP_LOGI(tag, "%s (%zu bytes):", label, data.size());
@@ -538,7 +546,7 @@ void DalyBmsBle::decode_status_data_(const std::vector<uint8_t> &data) {
   uint8_t temperature_sensors = std::min(data[104], (uint8_t) 8);
   this->publish_state_(this->temperature_sensors_sensor_, temperature_sensors);
   for (uint8_t i = 0; i < temperature_sensors; i++) {
-    this->publish_state_(this->temperatures_[i].temperature_sensor_, (daly_get_16bit(67 + (i * 2)) - 40) * 1.0f);
+    this->publish_state_(this->temperatures_[i].temperature_sensor_, daly_temperature(daly_get_16bit(67 + (i * 2))));
   }
 
   //  83   2  0x00 0x8C            Total voltage
@@ -625,10 +633,10 @@ void DalyBmsBle::decode_status_data_(const std::vector<uint8_t> &data) {
     // 133   2  0x00 0x00            Unknown
 
     // 135   2  0x00 0x37            Mosfet temperature (offset -40)
-    this->publish_state_(this->mosfet_temperature_sensor_, (daly_get_16bit(135) - 40) * 1.0f);
+    this->publish_state_(this->mosfet_temperature_sensor_, daly_temperature(daly_get_16bit(135)));
 
     // 137   2  0x00 0x00            Board temperature (offset -40)
-    this->publish_state_(this->board_temperature_sensor_, (daly_get_16bit(137) - 40) * 1.0f);
+    this->publish_state_(this->board_temperature_sensor_, daly_temperature(daly_get_16bit(137)));
 
     // 163   2  CRC
   }
@@ -1148,7 +1156,7 @@ void DalyBmsBle::decode_p81_cells_data_(const std::vector<uint8_t> &data) {
   // Temperatures: registers 48-55 (offset -40)
   this->publish_state_(this->temperature_sensors_sensor_, (float) temp_sensors);
   for (uint8_t i = 0; i < temp_sensors; i++) {
-    this->publish_state_(this->temperatures_[i].temperature_sensor_, (daly_offset_get_16bit(0x30 + i) - 40) * 1.0f);
+    this->publish_state_(this->temperatures_[i].temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x30 + i)));
   }
 
   float total_voltage = daly_offset_get_16bit(0x38) * 0.1f;      // reg 56
@@ -1198,13 +1206,13 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
   this->publish_state_(this->balance_current_sensor_, (daly_offset_get_16bit(0x4E) - 30000) * 0.001f);
 
   // reg 67: max battery temperature (offset -40)
-  this->publish_state_(this->max_battery_temperature_sensor_, (daly_offset_get_16bit(0x43) - 40) * 1.0f);
+  this->publish_state_(this->max_battery_temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x43)));
 
   // reg 68: max battery temperature probe index
   this->publish_state_(this->max_battery_temperature_probe_sensor_, (float) daly_offset_get_16bit(0x44));
 
   // reg 69: min battery temperature (offset -40)
-  this->publish_state_(this->min_battery_temperature_sensor_, (daly_offset_get_16bit(0x45) - 40) * 1.0f);
+  this->publish_state_(this->min_battery_temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x45)));
 
   // reg 70: min battery temperature probe index
   this->publish_state_(this->min_battery_temperature_probe_sensor_, (float) daly_offset_get_16bit(0x46));
@@ -1222,17 +1230,17 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
   this->publish_state_(this->energy_sensor_, (float) daly_offset_get_16bit(0x59));
 
   // reg 90: MOSFET temperature (offset -40)
-  this->publish_state_(this->mosfet_temperature_sensor_, (daly_offset_get_16bit(0x5A) - 40) * 1.0f);
+  this->publish_state_(this->mosfet_temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x5A)));
 
   // reg 91: board/ambient temperature (offset -40)
-  this->publish_state_(this->board_temperature_sensor_, (daly_offset_get_16bit(0x5B) - 40) * 1.0f);
+  this->publish_state_(this->board_temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x5B)));
 
   ESP_LOGI(TAG, "[P81] RT2: status=%s  capacity=%.1fAh  cycles=%u  bal=%u  chg_mos=%u  dis_mos=%u  mosfet_temp=%.0f°C",
            status == 0   ? LOG_STR_LITERAL("Idle")
            : status == 1 ? LOG_STR_LITERAL("Charging")
                          : LOG_STR_LITERAL("Discharging"),
            daly_offset_get_16bit(0x4B) * 0.1f, daly_offset_get_16bit(0x4C), daly_offset_get_16bit(0x4D),
-           daly_offset_get_16bit(0x52), daly_offset_get_16bit(0x53), (daly_offset_get_16bit(0x5A) - 40) * 1.0f);
+           daly_offset_get_16bit(0x52), daly_offset_get_16bit(0x53), daly_temperature(daly_offset_get_16bit(0x5A)));
 }
 
 void DalyBmsBle::decode_p81_version_data_(const std::vector<uint8_t> &data) {
