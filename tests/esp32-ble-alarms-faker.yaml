@@ -412,14 +412,10 @@ daly_bms_ble:
     update_interval: 10s
     response_timeout: 3s
 
-sensor:
-  - platform: daly_bms_ble
-    daly_bms_ble_id: bms0
-    error_bitmask:
-      name: "error bitmask"
-
 text_sensor:
   - platform: daly_bms_ble
     daly_bms_ble_id: bms0
     errors:
       name: "errors"
+    errors_bitmask_hex:
+      name: "errors bitmask hex"

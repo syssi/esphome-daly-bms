@@ -264,6 +264,8 @@ text_sensor:
       name: "battery status"
     errors:
       name: "errors"
+    errors_bitmask_hex:
+      name: "errors bitmask hex"
     software_version:
       name: "software version"
     hardware_version:

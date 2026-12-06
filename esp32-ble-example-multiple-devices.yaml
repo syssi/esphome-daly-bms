@@ -163,9 +163,6 @@ button:
 sensor:
   - platform: daly_bms_ble
     daly_bms_ble_id: bms0
-    error_bitmask:
-      name: "error bitmask"
-      device_id: device0
     total_voltage:
       name: "total voltage"
       device_id: device0
@@ -339,9 +336,6 @@ sensor:
 
   - platform: daly_bms_ble
     daly_bms_ble_id: bms1
-    error_bitmask:
-      name: "error bitmask"
-      device_id: device1
     total_voltage:
       name: "total voltage"
       device_id: device1
@@ -857,6 +851,9 @@ text_sensor:
     errors:
       name: "errors"
       device_id: device0
+    errors_bitmask_hex:
+      name: "errors bitmask hex"
+      device_id: device0
 
   - platform: daly_bms_ble
     daly_bms_ble_id: bms1
@@ -865,4 +862,7 @@ text_sensor:
       device_id: device1
     errors:
       name: "errors"
+      device_id: device1
+    errors_bitmask_hex:
+      name: "errors bitmask hex"
       device_id: device1

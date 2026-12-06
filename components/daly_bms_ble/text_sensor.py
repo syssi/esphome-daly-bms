@@ -21,6 +21,7 @@ CODEOWNERS = ["@syssi"]
 
 CONF_BATTERY_STATUS = "battery_status"
 CONF_ERRORS = "errors"
+CONF_ERRORS_BITMASK_HEX = "errors_bitmask_hex"
 CONF_SOFTWARE_VERSION = "software_version"
 
 ICON_BATTERY_STATUS = "mdi:battery-charging"
@@ -32,6 +33,7 @@ ICON_PLATFORM_VERSION = "mdi:tag"
 TEXT_SENSORS = [
     CONF_BATTERY_STATUS,
     CONF_ERRORS,
+    CONF_ERRORS_BITMASK_HEX,
     CONF_SOFTWARE_VERSION,
     CONF_HARDWARE_VERSION,
     CONF_PLATFORM_VERSION,
@@ -43,6 +45,10 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
             icon=ICON_BATTERY_STATUS,
         ),
         cv.Optional(CONF_ERRORS): text_sensor.text_sensor_schema(
+            icon=ICON_ERRORS,
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        ),
+        cv.Optional(CONF_ERRORS_BITMASK_HEX): text_sensor.text_sensor_schema(
             icon=ICON_ERRORS,
             entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
         ),

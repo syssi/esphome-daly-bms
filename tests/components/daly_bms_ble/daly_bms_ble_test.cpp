@@ -826,6 +826,43 @@ TEST(DalyBmsBleStatus62RegTest, NoAlarms) {
   EXPECT_EQ(errors.state, "");
 }
 
+TEST(DalyBmsBleStatus62RegTest, ErrorsBitmaskHexWithoutAlarms) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors_bitmask_hex;
+  bms.set_errors_bitmask_hex_text_sensor(&errors_bitmask_hex);
+
+  bms.decode_status_data_(STATUS_FRAME_62_REG_NO_ALARMS);
+
+  EXPECT_EQ(errors_bitmask_hex.state, "0x0000000000000000");
+}
+
+TEST(DalyBmsBleStatus62RegTest, ErrorsBitmaskHex) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors_bitmask_hex;
+  bms.set_errors_bitmask_hex_text_sensor(&errors_bitmask_hex);
+
+  // Register 0x3A = 0x0100: warning, charging temperature too high
+  bms.decode_status_data_(STATUS_FRAME_62_REG_ALARM_WARN_CHARGING_TEMP_HIGH);
+
+  EXPECT_EQ(errors_bitmask_hex.state, "0x0100000000000000");
+}
+
+TEST(DalyBmsBleStatus62RegTest, ErrorsBitmaskHexKeepsBitsFarApart) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors, errors_bitmask_hex;
+  bms.set_errors_text_sensor(&errors);
+  bms.set_errors_bitmask_hex_text_sensor(&errors_bitmask_hex);
+
+  // Bits 16 and 48 can't both be represented by the float of the error_bitmask sensor
+  auto frame = STATUS_FRAME_62_REG_NO_ALARMS;
+  frame[120] = 0x01;  // Register 0x3A = 0x0001: warning, cell voltage too high
+  frame[124] = 0x01;  // Register 0x3C = 0x0001: charging MOS over-temperature warning
+  bms.decode_status_data_(frame);
+
+  EXPECT_EQ(errors_bitmask_hex.state, "0x0001000000010000");
+  EXPECT_EQ(errors.state, "Charging MOS over-temperature warning;Warning: Cell voltage too high");
+}
+
 TEST(DalyBmsBleStatus62RegTest, NullSensorsDoNotCrash) {
   TestableDalyBmsBle bms;
   bms.decode_status_data_(STATUS_FRAME_62_REG_NO_ALARMS);
@@ -1340,14 +1377,16 @@ TEST(DalyBmsBlePublishDeviceUnavailableTest, SetsCellAndTempSensorsToNAN) {
 
 TEST(DalyBmsBlePublishDeviceUnavailableTest, SetsDynamicTextSensorsToOffline) {
   TestableDalyBmsBle bms;
-  text_sensor::TextSensor battery_status, errors;
+  text_sensor::TextSensor battery_status, errors, errors_bitmask_hex;
   bms.set_battery_status_text_sensor(&battery_status);
   bms.set_errors_text_sensor(&errors);
+  bms.set_errors_bitmask_hex_text_sensor(&errors_bitmask_hex);
 
   bms.publish_device_unavailable_();
 
   EXPECT_EQ(battery_status.state, "Offline");
   EXPECT_EQ(errors.state, "Offline");
+  EXPECT_EQ(errors_bitmask_hex.state, "Offline");
 }
 
 TEST(DalyBmsBlePublishDeviceUnavailableTest, LeavesStaticTextSensorsUnchanged) {

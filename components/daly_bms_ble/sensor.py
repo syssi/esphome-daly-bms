@@ -1,3 +1,5 @@
+import logging
+
 import esphome.codegen as cg
 from esphome.components import sensor
 import esphome.config_validation as cv
@@ -32,6 +34,7 @@ from . import (
     PROTOCOL_VERSION_P81,
     validate_protocol_support,
 )
+from .text_sensor import CONF_ERRORS_BITMASK_HEX
 
 DEPENDENCIES = ["daly_bms_ble"]
 
@@ -272,15 +275,34 @@ _TEMPERATURE_SCHEMA = sensor.sensor_schema(
     state_class=STATE_CLASS_MEASUREMENT,
 )
 
-CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
-    {
-        **{
-            cv.Optional(key): sensor.sensor_schema(**kwargs)
-            for key, kwargs in SENSOR_DEFS.items()
-        },
-        **{cv.Optional(key): _TEMPERATURE_SCHEMA for key in TEMPERATURES},
-        **{cv.Optional(key): _CELL_VOLTAGE_SCHEMA for key in CELLS},
-    }
+_LOGGER = logging.getLogger(__name__)
+
+
+def _warn_deprecated_error_bitmask(config):
+    # The float of the sensor holds only 24 bits exactly, so the 64-bit bitmask loses bits.
+    # Remove before 2027.6.0
+    if CONF_ERROR_BITMASK in config:
+        _LOGGER.warning(
+            "[daly_bms_ble] '%s' is deprecated, use the '%s' text sensor. "
+            "Will be removed in 2027.6.0",
+            CONF_ERROR_BITMASK,
+            CONF_ERRORS_BITMASK_HEX,
+        )
+    return config
+
+
+CONFIG_SCHEMA = cv.All(
+    DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
+        {
+            **{
+                cv.Optional(key): sensor.sensor_schema(**kwargs)
+                for key, kwargs in SENSOR_DEFS.items()
+            },
+            **{cv.Optional(key): _TEMPERATURE_SCHEMA for key in TEMPERATURES},
+            **{cv.Optional(key): _CELL_VOLTAGE_SCHEMA for key in CELLS},
+        }
+    ),
+    _warn_deprecated_error_bitmask,
 )
 
 # Sensors that only one protocol provides. All others are provided by both.
