@@ -105,6 +105,30 @@ TEST(DalyBmsBleEssDlBmsCellsTest, MinMaxAvgDeltaCellVoltage) {
   EXPECT_FLOAT_EQ(max_cell.state, 16.0f);
 }
 
+TEST(DalyBmsBleEssDlBmsCellsTest, CellStatisticsWithoutCellsAreNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor min_v, max_v, delta, min_cell, max_cell, avg;
+  bms.set_min_cell_voltage_sensor(&min_v);
+  bms.set_max_cell_voltage_sensor(&max_v);
+  bms.set_delta_cell_voltage_sensor(&delta);
+  bms.set_min_voltage_cell_sensor(&min_cell);
+  bms.set_max_voltage_cell_sensor(&max_cell);
+  bms.set_average_cell_voltage_sensor(&avg);
+
+  auto frame = P81_CELLS_FRAME;
+  const size_t cell_count = 3 + 0x3C * 2;
+  frame[cell_count] = 0x00;  // Cell count = 0
+  frame[cell_count + 1] = 0x00;
+  bms.decode_p81_cells_data_(frame);
+
+  EXPECT_TRUE(std::isnan(min_v.state));
+  EXPECT_TRUE(std::isnan(max_v.state));
+  EXPECT_TRUE(std::isnan(delta.state));
+  EXPECT_TRUE(std::isnan(min_cell.state));
+  EXPECT_TRUE(std::isnan(max_cell.state));
+  EXPECT_TRUE(std::isnan(avg.state));
+}
+
 TEST(DalyBmsBleEssDlBmsCellsTest, FourTemperaturesAt22Celsius) {
   TestableDalyBmsBle bms;
   sensor::Sensor t1, t2, t3, t4;
