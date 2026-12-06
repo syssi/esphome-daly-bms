@@ -131,8 +131,8 @@ static constexpr const char *const ERRORS[ERRORS_SIZE] = {
     // Register 0x3B, Byte 0
     "Warning: Charging current too high",
     "Critical: Charging current too high",
-    "Warning: Discharging current too low",
-    "Critical: Discharging current too low",
+    "Warning: Discharging current too high",
+    "Critical: Discharging current too high",
     "Warning: SOC too high",
     "Critical: SOC too high",
     "Warning: SOC too low",

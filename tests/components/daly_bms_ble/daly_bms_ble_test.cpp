@@ -921,6 +921,18 @@ TEST(DalyBmsBleAlarmTest, WarnChargingCurrentTooHigh) {
   EXPECT_EQ(errors.state, "Warning: Charging current too high");
 }
 
+TEST(DalyBmsBleAlarmTest, DischargingCurrentTooHigh) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors;
+  bms.set_errors_text_sensor(&errors);
+
+  auto frame = STATUS_FRAME_62_REG_NO_ALARMS;
+  frame[122] = 0x0C;  // Register 0x3B = 0x000C: discharging overcurrent, level 1 and 2
+  bms.decode_status_data_(frame);
+
+  EXPECT_EQ(errors.state, "Warning: Discharging current too high;Critical: Discharging current too high");
+}
+
 TEST(DalyBmsBleAlarmTest, AfeAcquisitionChipFailure) {
   TestableDalyBmsBle bms;
   text_sensor::TextSensor errors;
