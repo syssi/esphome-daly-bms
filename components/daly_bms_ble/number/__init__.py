@@ -17,6 +17,7 @@ from .. import (
     daly_bms_ble_ns,
     get_hub_protocol_version,
     protocols_with_register,
+    select_for_protocol,
     select_register,
     validate_protocol_support,
 )
@@ -70,6 +71,8 @@ DalyNumber = daly_bms_ble_ns.class_("DalyNumber", number.Number, cg.Component)
 # key: (address, factor, offset, min_value, max_value, step)
 # key: (D2 register, p81 register, factor, offset, min, max, step)
 #
+# max is either one value for both protocols or a (D2, p81) pair.
+#
 # The p81 register is None if the setting isn't verified for p81 devices or its
 # encoding differs: rated capacity is a 32 bit value in 0.001 Ah at
 # 0x0109-0x010A, and the alarm thresholds use a different layout (0x01C3-).
@@ -83,7 +86,8 @@ NUMBERS = {
     CONF_BOARD_1_TEMPERATURE_SENSOR_COUNT: (0x0086, 0x0106, 1.0, 0, 0, 65535, 1),
     CONF_BOARD_2_TEMPERATURE_SENSOR_COUNT: (0x0087, 0x0107, 1.0, 0, 0, 65535, 1),
     CONF_BOARD_3_TEMPERATURE_SENSOR_COUNT: (0x0088, 0x0108, 1.0, 0, 0, 65535, 1),
-    CONF_BATTERY_TYPE: (0x0089, 0x0113, 1.0, 0, 0, 2, 1),
+    # 0: LiFePO4, 1: NMC, 2: LTO; p81 adds 3: sodium-ion
+    CONF_BATTERY_TYPE: (0x0089, 0x0113, 1.0, 0, 0, (2, 3), 1),
     CONF_SLEEP_WAIT_TIME: (0x008A, None, 1.0, 0, 0, 65535, 1),
     CONF_CELL_OVERVOLTAGE_WARNING: (0x008B, None, 1.0, 0, 0, 65535, 1),
     CONF_CELL_OVERVOLTAGE_ALARM: (0x008C, None, 1.0, 0, 0, 65535, 1),
@@ -385,6 +389,8 @@ async def to_code(config):
     ) in NUMBERS.items():
         if key in config:
             conf = config[key]
+            if isinstance(max_val, tuple):
+                max_val = select_for_protocol(protocol_version, max_val)
             var = await number.new_number(
                 conf, min_value=min_val, max_value=max_val, step=step
             )
