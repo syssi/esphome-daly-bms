@@ -543,12 +543,17 @@ void DalyBmsBle::decode_status_data_(const std::vector<uint8_t> &data) {
     }
     this->publish_state_(this->cells_[i].cell_voltage_sensor_, cell_voltage);
   }
-  average_cell_voltage = average_cell_voltage / cells;
+  // Without cells there is no average and no max. Without a cell above 0 V there is no min.
+  average_cell_voltage = cells > 0 ? average_cell_voltage / cells : NAN;
+  if (max_voltage_cell == 0)
+    max_cell_voltage = NAN;
+  if (min_voltage_cell == 0)
+    min_cell_voltage = NAN;
 
   this->publish_state_(this->min_cell_voltage_sensor_, min_cell_voltage);
   this->publish_state_(this->max_cell_voltage_sensor_, max_cell_voltage);
-  this->publish_state_(this->max_voltage_cell_sensor_, (float) max_voltage_cell);
-  this->publish_state_(this->min_voltage_cell_sensor_, (float) min_voltage_cell);
+  this->publish_state_(this->max_voltage_cell_sensor_, max_voltage_cell > 0 ? (float) max_voltage_cell : NAN);
+  this->publish_state_(this->min_voltage_cell_sensor_, min_voltage_cell > 0 ? (float) min_voltage_cell : NAN);
   // this->publish_state_(this->delta_cell_voltage_sensor_, max_cell_voltage - min_cell_voltage);
   this->publish_state_(this->average_cell_voltage_sensor_, average_cell_voltage);
 
@@ -1164,14 +1169,19 @@ void DalyBmsBle::decode_p81_cells_data_(const std::vector<uint8_t> &data) {
     }
     this->publish_state_(this->cells_[i].cell_voltage_sensor_, cell_voltage);
   }
-  avg_cell_voltage /= cells;
+  // Without cells there is no average and no max. Without a cell above 0 V there is no min.
+  avg_cell_voltage = cells > 0 ? avg_cell_voltage / cells : NAN;
+  if (max_voltage_cell == 0)
+    max_cell_voltage = NAN;
+  if (min_voltage_cell == 0)
+    min_cell_voltage = NAN;
 
   this->publish_state_(this->min_cell_voltage_sensor_, min_cell_voltage);
   this->publish_state_(this->max_cell_voltage_sensor_, max_cell_voltage);
   this->publish_state_(this->average_cell_voltage_sensor_, avg_cell_voltage);
   this->publish_state_(this->delta_cell_voltage_sensor_, max_cell_voltage - min_cell_voltage);
-  this->publish_state_(this->min_voltage_cell_sensor_, (float) min_voltage_cell);
-  this->publish_state_(this->max_voltage_cell_sensor_, (float) max_voltage_cell);
+  this->publish_state_(this->min_voltage_cell_sensor_, min_voltage_cell > 0 ? (float) min_voltage_cell : NAN);
+  this->publish_state_(this->max_voltage_cell_sensor_, max_voltage_cell > 0 ? (float) max_voltage_cell : NAN);
   this->publish_state_(this->cell_count_sensor_, (float) cells);
 
   // Temperatures: registers 48-55 (offset -40)

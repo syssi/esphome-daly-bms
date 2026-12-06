@@ -641,6 +641,47 @@ TEST(DalyBmsBleStatus80RegTest, SixteenCellVoltages) {
   EXPECT_NEAR(avg.state, 3.28125f, 0.0001f);
 }
 
+TEST(DalyBmsBleStatus80RegTest, CellStatisticsWithoutCellsAreNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor min_v, max_v, min_cell, max_cell, avg;
+  bms.set_min_cell_voltage_sensor(&min_v);
+  bms.set_max_cell_voltage_sensor(&max_v);
+  bms.set_min_voltage_cell_sensor(&min_cell);
+  bms.set_max_voltage_cell_sensor(&max_cell);
+  bms.set_average_cell_voltage_sensor(&avg);
+
+  auto frame = STATUS_FRAME_80_REG_2;
+  frame[101] = 0x00;  // Cell count = 0
+  frame[102] = 0x00;
+  bms.decode_status_data_(frame);
+
+  EXPECT_TRUE(std::isnan(min_v.state));
+  EXPECT_TRUE(std::isnan(max_v.state));
+  EXPECT_TRUE(std::isnan(min_cell.state));
+  EXPECT_TRUE(std::isnan(max_cell.state));
+  EXPECT_TRUE(std::isnan(avg.state));
+}
+
+TEST(DalyBmsBleStatus80RegTest, MinCellVoltageWithoutCellAboveZeroIsNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor min_v, max_v, min_cell, avg;
+  bms.set_min_cell_voltage_sensor(&min_v);
+  bms.set_max_cell_voltage_sensor(&max_v);
+  bms.set_min_voltage_cell_sensor(&min_cell);
+  bms.set_average_cell_voltage_sensor(&avg);
+
+  auto frame = STATUS_FRAME_80_REG_2;
+  for (size_t i = 3; i < 3 + 16 * 2; i++) {
+    frame[i] = 0x00;  // Cell voltages 1-16 = 0 V
+  }
+  bms.decode_status_data_(frame);
+
+  EXPECT_TRUE(std::isnan(min_v.state));
+  EXPECT_TRUE(std::isnan(min_cell.state));
+  EXPECT_FLOAT_EQ(max_v.state, 0.0f);
+  EXPECT_FLOAT_EQ(avg.state, 0.0f);
+}
+
 TEST(DalyBmsBleStatus80RegTest, BalanceCurrent) {
   TestableDalyBmsBle bms;
   sensor::Sensor balance_current;
