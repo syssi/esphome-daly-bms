@@ -136,8 +136,16 @@ class TestNumberConstants:
             assert isinstance(d2_address, int)
             assert p81_address is None or 0x0100 <= p81_address <= 0x0150
             assert factor > 0
-            assert min_val < max_val
+            for max_of_protocol in (
+                max_val if isinstance(max_val, tuple) else (max_val,)
+            ):
+                assert min_val < max_of_protocol
             assert step > 0
+
+    def test_battery_type_allows_sodium_ion_on_p81_only(self):
+        max_val = number.NUMBERS[number.CONF_BATTERY_TYPE][5]
+        assert hub.select_for_protocol(hub.PROTOCOL_VERSION_D2, max_val) == 2
+        assert hub.select_for_protocol(hub.PROTOCOL_VERSION_P81, max_val) == 3
 
     def test_rated_capacity_address(self):
         assert number.NUMBERS[number.CONF_RATED_CAPACITY][:2] == (0x0080, None)
