@@ -1,7 +1,7 @@
 import esphome.codegen as cg
 from esphome.components import text_sensor
 import esphome.config_validation as cv
-from esphome.const import ENTITY_CATEGORY_DIAGNOSTIC
+from esphome.const import CONF_PLATFORM_VERSION, ENTITY_CATEGORY_DIAGNOSTIC
 
 from . import (
     CONF_DALY_BMS_BLE_ID,
@@ -23,7 +23,6 @@ CODEOWNERS = ["@syssi"]
 CONF_BATTERY_STATUS = "battery_status"
 CONF_ERRORS = "errors"
 CONF_SOFTWARE_VERSION = "software_version"
-CONF_PLATFORM_VERSION = "platform_version"
 
 ICON_BATTERY_STATUS = "mdi:battery-charging"
 ICON_ERRORS = "mdi:alert-circle-outline"
