@@ -6,7 +6,6 @@ from esphome.const import CONF_PLATFORM_VERSION, ENTITY_CATEGORY_DIAGNOSTIC
 from . import (
     CONF_DALY_BMS_BLE_ID,
     DALY_BMS_BLE_COMPONENT_SCHEMA,
-    PROTOCOL_VERSION_D2,
     PROTOCOL_VERSION_P81,
     validate_protocol_support,
 )
@@ -63,9 +62,7 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
 )
 
 # Text sensors that only one protocol provides. All others are provided by both.
-# The p81 alarm registers (0x00A4-0x00AD) aren't decoded yet.
 TEXT_SENSOR_PROTOCOLS = {
-    CONF_ERRORS: (PROTOCOL_VERSION_D2,),
     CONF_PLATFORM_VERSION: (PROTOCOL_VERSION_P81,),
 }
 

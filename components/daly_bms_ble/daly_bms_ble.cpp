@@ -1,4 +1,6 @@
 #include "daly_bms_ble.h"
+
+#include <bit>
 #include "esphome/core/log.h"
 #include "esphome/core/helpers.h"
 
@@ -1234,6 +1236,15 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
 
   // reg 91: board/ambient temperature (offset -40)
   this->publish_state_(this->board_temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x5B)));
+
+  // reg 102-105: fault status 1-4. Same alarm bits as the D2 registers 0x3A-0x3D, but in the
+  // opposite byte: swap each register to reuse the D2 bit layout of the ERRORS table.
+  uint64_t alarms = 0;
+  for (uint8_t reg = 0x66; reg <= 0x69; reg++) {
+    uint16_t value = daly_offset_get_16bit(reg);
+    alarms = (alarms << 16) | uint16_t(std::rotl(value, 8));
+  }
+  this->publish_state_(this->errors_text_sensor_, bitmask_to_string_(ERRORS, ERRORS_SIZE, alarms));
 
   ESP_LOGI(TAG, "[P81] RT2: status=%s  capacity=%.1fAh  cycles=%u  bal=%u  chg_mos=%u  dis_mos=%u  mosfet_temp=%.0f°C",
            status == 0   ? LOG_STR_LITERAL("Idle")

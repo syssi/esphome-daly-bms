@@ -273,6 +273,45 @@ TEST(DalyBmsBleEssDlBmsStatusTest, TemperaturesWithoutSensorAreNan) {
   EXPECT_TRUE(std::isnan(board_temp.state));
 }
 
+TEST(DalyBmsBleEssDlBmsStatusTest, FaultStatusOfCapture) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors;
+  bms.set_errors_text_sensor(&errors);
+
+  // Fault status 3 (reg 0x68) = 0x0080
+  bms.decode_p81_status_data_(P81_STATUS_FRAME);
+
+  EXPECT_EQ(errors.state, "Internal network communication module failure");
+}
+
+TEST(DalyBmsBleEssDlBmsStatusTest, ErrorBitmaskIsNotPublished) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor error_bitmask;
+  bms.set_error_bitmask_sensor(&error_bitmask);
+
+  bms.decode_p81_status_data_(P81_STATUS_FRAME);
+
+  EXPECT_FALSE(error_bitmask.has_state());
+}
+
+TEST(DalyBmsBleEssDlBmsStatusTest, FaultStatusUsesSwappedBytes) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor errors;
+  bms.set_errors_text_sensor(&errors);
+
+  auto frame = P81_STATUS_FRAME;
+  const size_t fault_1 = 3 + (0x66 - 0x41) * 2;
+  const size_t fault_3 = 3 + (0x68 - 0x41) * 2;
+  frame[fault_1] = 0x01;  // Fault status 1 = 0x0101
+  frame[fault_1 + 1] = 0x01;
+  frame[fault_3] = 0x01;  // Fault status 3 = 0x0100
+  frame[fault_3 + 1] = 0x00;
+  bms.decode_p81_status_data_(frame);
+
+  EXPECT_EQ(errors.state, "Charging MOS over-temperature warning;Warning: Cell voltage too high;"
+                          "Warning: Charging temperature too high");
+}
+
 TEST(DalyBmsBleEssDlBmsStatusTest, MaxBatteryTemperature) {
   TestableDalyBmsBle bms;
   sensor::Sensor max_temp;
