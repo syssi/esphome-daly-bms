@@ -661,6 +661,34 @@ TEST(DalyBmsBleStatus80RegTest, MosfetTemperature) {
   EXPECT_NEAR(mosfet_temp.state, 15.0f, 0.1f);
 }
 
+TEST(DalyBmsBleStatus80RegTest, BoardTemperatureWithoutSensorIsNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor board_temp;
+  bms.set_board_temperature_sensor(&board_temp);
+
+  // Register 0x43 is 0x0000: no board temperature sensor connected
+  bms.decode_status_data_(STATUS_FRAME_80_REG_2);
+
+  EXPECT_TRUE(std::isnan(board_temp.state));
+}
+
+TEST(DalyBmsBleStatus80RegTest, TemperatureWithoutSensorIsNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor t1, t2;
+  bms.set_temperature_sensor(0, &t1);
+  bms.set_temperature_sensor(1, &t2);
+
+  auto frame = STATUS_FRAME_80_REG_2;
+  frame[67] = 0x00;  // Temperature 1 = 0x0000
+  frame[68] = 0x00;
+  frame[69] = 0x00;  // Temperature 2 = 0x00FF
+  frame[70] = 0xFF;
+  bms.decode_status_data_(frame);
+
+  EXPECT_TRUE(std::isnan(t1.state));
+  EXPECT_TRUE(std::isnan(t2.state));
+}
+
 TEST(DalyBmsBleStatus80RegTest, NoAlarms) {
   TestableDalyBmsBle bms;
   sensor::Sensor error_bitmask;
