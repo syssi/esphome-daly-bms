@@ -275,7 +275,10 @@ class TestProtocolValidation:
         self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.D2, "energy")
         self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.D2, "cell_voltage_33")
         self._assert_rejected(
-            sensor.FINAL_VALIDATE_SCHEMA, self.D2, "max_battery_temperature"
+            sensor.FINAL_VALIDATE_SCHEMA, self.D2, "max_battery_temperature_probe"
+        )
+        self._assert_rejected(
+            sensor.FINAL_VALIDATE_SCHEMA, self.D2, "min_battery_temperature_probe"
         )
         self._assert_rejected(
             binary_sensor.FINAL_VALIDATE_SCHEMA,
@@ -292,6 +295,10 @@ class TestProtocolValidation:
         from esphome.const import CONF_RESTART
 
         for protocol_version in (self.D2, self.P81):
+            for key in ("max_battery_temperature", "min_battery_temperature"):
+                self._assert_accepted(
+                    sensor.FINAL_VALIDATE_SCHEMA, protocol_version, key
+                )
             for key in switch.SWITCHES:
                 self._assert_accepted(
                     switch.FINAL_VALIDATE_SCHEMA, protocol_version, key
