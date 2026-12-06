@@ -426,7 +426,7 @@ void DalyBmsBle::on_daly_bms_ble_data(const std::vector<uint8_t> &data) {
         this->decode_p81_settings_data_(data);
         break;
       case DALY_COMMAND_REQ_P81_SETTINGS2_START:
-        log_frame_hex(TAG, "[P81] Settings registers 0x0151-0x0177", data);
+        this->decode_p81_settings2_data_(data);
         break;
       case DALY_COMMAND_REQ_P81_SETTINGS3_START:
         log_frame_hex(TAG, "[P81] Settings registers 0x01C3-0x0212", data);
@@ -849,6 +849,16 @@ void DalyBmsBle::decode_p81_settings_data_(const std::vector<uint8_t> &data) {
   this->publish_state_(this->discharging_switch_, daly_register(DALY_P81_REGISTER_DISCHARGING_SWITCH) == 1);
 
   this->publish_settings_numbers_(data, DALY_COMMAND_REQ_P81_SETTINGS1_START);
+}
+
+void DalyBmsBle::decode_p81_settings2_data_(const std::vector<uint8_t> &data) {
+  if (data.size() != DALY_FRAME_LEN_P81_SETTINGS2 + 5 || data[2] != DALY_FRAME_LEN_P81_SETTINGS2) {
+    ESP_LOGW(TAG, "decode_p81_settings2_data_: unexpected frame size %zu", data.size());
+    return;
+  }
+  log_frame_hex(TAG, "[P81] Settings registers 0x0151-0x0177", data);
+
+  this->publish_settings_numbers_(data, DALY_COMMAND_REQ_P81_SETTINGS2_START);
 }
 
 void DalyBmsBle::decode_balancer_switch_data_(const std::vector<uint8_t> &data) {

@@ -134,7 +134,8 @@ class TestNumberConstants:
             step,
         ) in number.NUMBERS.values():
             assert isinstance(d2_address, int)
-            assert p81_address is None or 0x0100 <= p81_address <= 0x0150
+            # p81 settings frames: 0x0100-0x0150 and 0x0151-0x0177
+            assert p81_address is None or 0x0100 <= p81_address <= 0x0177
             assert factor > 0
             for max_of_protocol in (
                 max_val if isinstance(max_val, tuple) else (max_val,)
@@ -146,6 +147,17 @@ class TestNumberConstants:
         max_val = number.NUMBERS[number.CONF_BATTERY_TYPE][5]
         assert hub.select_for_protocol(hub.PROTOCOL_VERSION_D2, max_val) == 2
         assert hub.select_for_protocol(hub.PROTOCOL_VERSION_P81, max_val) == 3
+
+    def test_p81_alarm_threshold_addresses(self):
+        assert number.NUMBERS[number.CONF_CELL_OVERVOLTAGE_WARNING][:2] == (
+            0x008B,
+            0x0130,
+        )
+        assert number.NUMBERS[number.CONF_TEMPERATURE_DIFFERENCE_ALARM][:2] == (
+            0x00A2,
+            0x015F,
+        )
+        assert number.NUMBERS[number.CONF_SLEEP_WAIT_TIME][:2] == (0x008A, 0x0115)
 
     def test_rated_capacity_address(self):
         assert number.NUMBERS[number.CONF_RATED_CAPACITY][:2] == (0x0080, None)

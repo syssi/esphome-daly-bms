@@ -285,6 +285,7 @@ class DalyBmsBle :
   void decode_p81_status_data_(const std::vector<uint8_t> &data);
   void decode_p81_version_data_(const std::vector<uint8_t> &data);
   void decode_p81_settings_data_(const std::vector<uint8_t> &data);
+  void decode_p81_settings2_data_(const std::vector<uint8_t> &data);
   void publish_settings_numbers_(const std::vector<uint8_t> &data, uint16_t start_address);
   void publish_device_unavailable_();
   void reset_online_status_tracker_();
