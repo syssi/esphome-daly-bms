@@ -64,6 +64,11 @@ class TestBinarySensorConstants:
 
 
 class TestSwitchConstants:
+    def test_switch_registers(self):
+        assert switch.SWITCHES[switch.CONF_BALANCER] == (0x00CF, 0x0119)
+        assert switch.SWITCHES[switch.CONF_CHARGING] == (0x00A5, 0x0121)
+        assert switch.SWITCHES[switch.CONF_DISCHARGING] == (0x00A6, 0x0122)
+
     def test_switches_dict(self):
         assert switch.CONF_CHARGING in switch.SWITCHES
         assert switch.CONF_DISCHARGING in switch.SWITCHES
@@ -82,34 +87,68 @@ class TestButtonConstants:
         assert button.CONF_RESET_CURRENT in button.BUTTONS
         assert CONF_FACTORY_RESET in button.BUTTONS
 
-    def test_button_addresses_are_unique(self):
-        addresses = [address for _, address, _ in button.BUTTONS.values()]
-        assert len(addresses) == len(set(addresses))
+    def test_button_first_addresses_are_unique_per_protocol(self):
+        for index in (1, 2):
+            addresses = [
+                entry[index][0][0]
+                for entry in button.BUTTONS.values()
+                if entry[index] is not None
+            ]
+            assert len(addresses) == len(set(addresses))
+
+    def test_factory_reset_is_d2_only(self):
+        from esphome.const import CONF_FACTORY_RESET
+
+        _, d2_commands, p81_commands = button.BUTTONS[CONF_FACTORY_RESET]
+        assert d2_commands == ((0x00F3, 0x0001),)
+        assert p81_commands is None
+
+    def test_reset_current_calibrates_zero_on_p81(self):
+        _, d2_commands, p81_commands = button.BUTTONS[button.CONF_RESET_CURRENT]
+        assert d2_commands == ((0x00F2, 0x0001),)
+        assert p81_commands == ((0x00F2, 0x0001), (0x00F3, 30000))
 
 
 class TestNumberConstants:
     def test_numbers_count(self):
         assert len(number.NUMBERS) == 39
 
-    def test_number_addresses_are_unique(self):
-        addresses = [address for address, *_ in number.NUMBERS.values()]
-        assert len(addresses) == len(set(addresses))
+    def test_number_addresses_are_unique_per_protocol(self):
+        for index in (0, 1):
+            addresses = [
+                entry[index]
+                for entry in number.NUMBERS.values()
+                if entry[index] is not None
+            ]
+            assert len(addresses) == len(set(addresses))
 
     def test_number_tuple_structure(self):
-        for address, factor, _offset, min_val, max_val, step in number.NUMBERS.values():
-            assert isinstance(address, int)
+        for (
+            d2_address,
+            p81_address,
+            factor,
+            _offset,
+            min_val,
+            max_val,
+            step,
+        ) in number.NUMBERS.values():
+            assert isinstance(d2_address, int)
+            assert p81_address is None or 0x0100 <= p81_address <= 0x0150
             assert factor > 0
             assert min_val < max_val
             assert step > 0
 
     def test_rated_capacity_address(self):
-        assert number.NUMBERS[number.CONF_RATED_CAPACITY][0] == 0x0080
+        assert number.NUMBERS[number.CONF_RATED_CAPACITY][:2] == (0x0080, None)
 
     def test_mosfet_overtemperature_alarm_address(self):
         assert number.NUMBERS[number.CONF_MOSFET_OVERTEMPERATURE_ALARM][0] == 0x00A8
 
     def test_state_of_charge_setting_address(self):
-        assert number.NUMBERS[number.CONF_STATE_OF_CHARGE_SETTING][0] == 0x00A7
+        assert number.NUMBERS[number.CONF_STATE_OF_CHARGE_SETTING][:2] == (
+            0x00A7,
+            0x0116,
+        )
 
     def test_all_number_keys_present(self):
         expected = {
@@ -162,3 +201,133 @@ class TestTextSensorConstants:
         assert text_sensor.CONF_ERRORS in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_SOFTWARE_VERSION in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_HARDWARE_VERSION in text_sensor.TEXT_SENSORS
+
+
+def _final_validate(validator, protocol_version, entity_config):
+    """Run a FINAL_VALIDATE_SCHEMA against a hub with the given protocol_version."""
+    from esphome.config import Config
+    from esphome.core import ID
+    import esphome.final_validate as fv
+
+    full_config = Config()
+    full_config[hub.DOMAIN] = [
+        {"id": ID("bms0"), hub.CONF_PROTOCOL_VERSION: protocol_version}
+    ]
+    full_config.declare_ids.append(
+        (ID("bms0", is_declaration=True), [hub.DOMAIN, 0, "id"])
+    )
+    token = fv.full_config.set(full_config)
+    try:
+        return validator({hub.CONF_DALY_BMS_BLE_ID: ID("bms0"), **entity_config})
+    finally:
+        fv.full_config.reset(token)
+
+
+class TestProtocolValidation:
+    D2 = hub.PROTOCOL_VERSION_D2
+    P81 = hub.PROTOCOL_VERSION_P81
+
+    def _assert_rejected(self, validator, protocol_version, key):
+        import esphome.config_validation as cv
+        import pytest
+
+        with pytest.raises(cv.Invalid, match=f"'{key}' is not supported"):
+            _final_validate(validator, protocol_version, {key: {}})
+
+    def _assert_accepted(self, validator, protocol_version, key):
+        _final_validate(validator, protocol_version, {key: {}})
+
+    def test_p81_rejects_d2_only_entities(self):
+        from esphome.const import CONF_FACTORY_RESET
+
+        self._assert_rejected(
+            button.FINAL_VALIDATE_SCHEMA, self.P81, CONF_FACTORY_RESET
+        )
+        self._assert_rejected(
+            number.FINAL_VALIDATE_SCHEMA, self.P81, number.CONF_RATED_CAPACITY
+        )
+        self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.P81, "error_bitmask")
+        self._assert_rejected(
+            text_sensor.FINAL_VALIDATE_SCHEMA, self.P81, text_sensor.CONF_ERRORS
+        )
+
+    def test_d2_rejects_p81_only_entities(self):
+        self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.D2, "energy")
+        self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.D2, "cell_voltage_33")
+        self._assert_rejected(
+            sensor.FINAL_VALIDATE_SCHEMA, self.D2, "max_battery_temperature"
+        )
+        self._assert_rejected(
+            binary_sensor.FINAL_VALIDATE_SCHEMA,
+            self.D2,
+            binary_sensor.CONF_PRECHARGING,
+        )
+
+    def test_entities_of_both_protocols_are_accepted(self):
+        from esphome.const import CONF_RESTART
+
+        for protocol_version in (self.D2, self.P81):
+            for key in switch.SWITCHES:
+                self._assert_accepted(
+                    switch.FINAL_VALIDATE_SCHEMA, protocol_version, key
+                )
+            self._assert_accepted(
+                button.FINAL_VALIDATE_SCHEMA, protocol_version, CONF_RESTART
+            )
+            self._assert_accepted(
+                number.FINAL_VALIDATE_SCHEMA,
+                protocol_version,
+                number.CONF_STATE_OF_CHARGE_SETTING,
+            )
+            self._assert_accepted(
+                sensor.FINAL_VALIDATE_SCHEMA, protocol_version, "cell_voltage_32"
+            )
+
+    def test_every_number_without_p81_register_is_rejected_on_p81(self):
+        for key, (_, p81_register, *_) in number.NUMBERS.items():
+            if p81_register is None:
+                self._assert_rejected(number.FINAL_VALIDATE_SCHEMA, self.P81, key)
+            else:
+                self._assert_accepted(number.FINAL_VALIDATE_SCHEMA, self.P81, key)
+
+
+class TestRegisterSelection:
+    def test_select_register(self):
+        registers = switch.SWITCHES[switch.CONF_CHARGING]
+        assert hub.select_register(hub.PROTOCOL_VERSION_D2, registers) == 0x00A5
+        assert hub.select_register(hub.PROTOCOL_VERSION_P81, registers) == 0x0121
+
+    def test_select_register_unsupported(self):
+        registers = number.NUMBERS[number.CONF_RATED_CAPACITY][:2]
+        assert hub.select_register(hub.PROTOCOL_VERSION_D2, registers) == 0x0080
+        assert (
+            hub.select_register(hub.PROTOCOL_VERSION_P81, registers)
+            == hub.REGISTER_UNSUPPORTED
+        )
+
+    def test_select_button_commands(self):
+        _, d2_commands, p81_commands = button.BUTTONS[button.CONF_RESET_CURRENT]
+        commands = (d2_commands, p81_commands)
+        assert hub.select_for_protocol(hub.PROTOCOL_VERSION_D2, commands) == (
+            (0x00F2, 0x0001),
+        )
+        assert hub.select_for_protocol(hub.PROTOCOL_VERSION_P81, commands) == (
+            (0x00F2, 0x0001),
+            (0x00F3, 30000),
+        )
+
+    def test_get_hub_protocol_version(self, monkeypatch):
+        from esphome.core import CORE, ID
+
+        monkeypatch.setattr(
+            CORE,
+            "config",
+            {
+                hub.DOMAIN: [
+                    {"id": ID("bms0"), hub.CONF_PROTOCOL_VERSION: 0xD2},
+                    {"id": ID("bms1"), hub.CONF_PROTOCOL_VERSION: 0x81},
+                ]
+            },
+        )
+        assert hub.get_hub_protocol_version(ID("bms0")) == hub.PROTOCOL_VERSION_D2
+        assert hub.get_hub_protocol_version(ID("bms1")) == hub.PROTOCOL_VERSION_P81

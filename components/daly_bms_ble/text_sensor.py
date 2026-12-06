@@ -3,7 +3,12 @@ from esphome.components import text_sensor
 import esphome.config_validation as cv
 from esphome.const import ENTITY_CATEGORY_DIAGNOSTIC
 
-from . import CONF_DALY_BMS_BLE_ID, DALY_BMS_BLE_COMPONENT_SCHEMA
+from . import (
+    CONF_DALY_BMS_BLE_ID,
+    DALY_BMS_BLE_COMPONENT_SCHEMA,
+    PROTOCOL_VERSION_D2,
+    validate_protocol_support,
+)
 
 try:
     from esphome.components.const import CONF_HARDWARE_VERSION
@@ -49,6 +54,14 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
         ),
     }
 )
+
+# Text sensors that only one protocol provides. All others are provided by both.
+# The p81 alarm registers (0x00A4-0x00AD) aren't decoded yet.
+TEXT_SENSOR_PROTOCOLS = {
+    CONF_ERRORS: (PROTOCOL_VERSION_D2,),
+}
+
+FINAL_VALIDATE_SCHEMA = validate_protocol_support(TEXT_SENSOR_PROTOCOLS)
 
 
 async def to_code(config):

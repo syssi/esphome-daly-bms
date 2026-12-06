@@ -3,7 +3,12 @@ from esphome.components import binary_sensor
 import esphome.config_validation as cv
 from esphome.const import DEVICE_CLASS_CONNECTIVITY, ENTITY_CATEGORY_DIAGNOSTIC
 
-from . import CONF_DALY_BMS_BLE_ID, DALY_BMS_BLE_COMPONENT_SCHEMA
+from . import (
+    CONF_DALY_BMS_BLE_ID,
+    DALY_BMS_BLE_COMPONENT_SCHEMA,
+    PROTOCOL_VERSION_P81,
+    validate_protocol_support,
+)
 from .const import (
     CONF_CHARGING,
     CONF_DISCHARGING,
@@ -48,6 +53,13 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
         for key, kwargs in BINARY_SENSOR_DEFS.items()
     }
 )
+
+# Binary sensors that only one protocol provides. All others are provided by both.
+BINARY_SENSOR_PROTOCOLS = {
+    CONF_PRECHARGING: (PROTOCOL_VERSION_P81,),
+}
+
+FINAL_VALIDATE_SCHEMA = validate_protocol_support(BINARY_SENSOR_PROTOCOLS)
 
 
 async def to_code(config):

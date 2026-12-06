@@ -11,7 +11,15 @@ from esphome.const import (
     UNIT_VOLT,
 )
 
-from .. import CONF_DALY_BMS_BLE_ID, DALY_BMS_BLE_COMPONENT_SCHEMA, daly_bms_ble_ns
+from .. import (
+    CONF_DALY_BMS_BLE_ID,
+    DALY_BMS_BLE_COMPONENT_SCHEMA,
+    daly_bms_ble_ns,
+    get_hub_protocol_version,
+    protocols_with_register,
+    select_register,
+    validate_protocol_support,
+)
 
 DEPENDENCIES = ["daly_bms_ble"]
 
@@ -60,46 +68,59 @@ CONF_TOTAL_UNDERVOLTAGE_WARNING = "total_undervoltage_warning"
 DalyNumber = daly_bms_ble_ns.class_("DalyNumber", number.Number, cg.Component)
 
 # key: (address, factor, offset, min_value, max_value, step)
+# key: (D2 register, p81 register, factor, offset, min, max, step)
+#
+# The p81 register is None if the setting isn't verified for p81 devices or its
+# encoding differs: rated capacity is a 32 bit value in 0.001 Ah at
+# 0x0109-0x010A, and the alarm thresholds use a different layout (0x01C3-).
 NUMBERS = {
-    CONF_RATED_CAPACITY: (0x0080, 10.0, 0, 0.0, 6553.5, 0.1),
-    CONF_CELL_VOLTAGE_REFERENCE: (0x0081, 1.0, 0, 0, 65535, 1),
-    CONF_ACQUISITION_BOARD_COUNT: (0x0082, 1.0, 0, 0, 65535, 1),
-    CONF_BOARD_1_CELL_COUNT: (0x0083, 1.0, 0, 0, 65535, 1),
-    CONF_BOARD_2_CELL_COUNT: (0x0084, 1.0, 0, 0, 65535, 1),
-    CONF_BOARD_3_CELL_COUNT: (0x0085, 1.0, 0, 0, 65535, 1),
-    CONF_BOARD_1_TEMPERATURE_SENSOR_COUNT: (0x0086, 1.0, 0, 0, 65535, 1),
-    CONF_BOARD_2_TEMPERATURE_SENSOR_COUNT: (0x0087, 1.0, 0, 0, 65535, 1),
-    CONF_BOARD_3_TEMPERATURE_SENSOR_COUNT: (0x0088, 1.0, 0, 0, 65535, 1),
-    CONF_BATTERY_TYPE: (0x0089, 1.0, 0, 0, 2, 1),
-    CONF_SLEEP_WAIT_TIME: (0x008A, 1.0, 0, 0, 65535, 1),
-    CONF_CELL_OVERVOLTAGE_WARNING: (0x008B, 1.0, 0, 0, 65535, 1),
-    CONF_CELL_OVERVOLTAGE_ALARM: (0x008C, 1.0, 0, 0, 65535, 1),
-    CONF_CELL_UNDERVOLTAGE_WARNING: (0x008D, 1.0, 0, 0, 65535, 1),
-    CONF_CELL_UNDERVOLTAGE_ALARM: (0x008E, 1.0, 0, 0, 65535, 1),
-    CONF_TOTAL_OVERVOLTAGE_WARNING: (0x008F, 10.0, 0, 0, 6553.5, 0.1),
-    CONF_TOTAL_OVERVOLTAGE_ALARM: (0x0090, 10.0, 0, 0, 6553.5, 0.1),
-    CONF_TOTAL_UNDERVOLTAGE_WARNING: (0x0091, 10.0, 0, 0, 6553.5, 0.1),
-    CONF_TOTAL_UNDERVOLTAGE_ALARM: (0x0092, 10.0, 0, 0, 6553.5, 0.1),
-    CONF_CHARGING_OVERCURRENT_WARNING: (0x0093, 10.0, 30000, -3000, 3553.5, 0.1),
-    CONF_CHARGING_OVERCURRENT_ALARM: (0x0094, 10.0, 30000, -3000, 3553.5, 0.1),
-    CONF_DISCHARGING_OVERCURRENT_WARNING: (0x0095, 10.0, 30000, -3000, 3553.5, 0.1),
-    CONF_DISCHARGING_OVERCURRENT_ALARM: (0x0096, 10.0, 30000, -3000, 3553.5, 0.1),
-    CONF_CHARGING_OVERTEMPERATURE_WARNING: (0x0097, 1.0, 40, -40, 100, 1),
-    CONF_CHARGING_OVERTEMPERATURE_ALARM: (0x0098, 1.0, 40, -40, 100, 1),
-    CONF_CHARGING_UNDERTEMPERATURE_WARNING: (0x0099, 1.0, 40, -40, 100, 1),
-    CONF_CHARGING_UNDERTEMPERATURE_ALARM: (0x009A, 1.0, 40, -40, 100, 1),
-    CONF_DISCHARGING_OVERTEMPERATURE_WARNING: (0x009B, 1.0, 40, -40, 100, 1),
-    CONF_DISCHARGING_OVERTEMPERATURE_ALARM: (0x009C, 1.0, 40, -40, 100, 1),
-    CONF_DISCHARGING_UNDERTEMPERATURE_WARNING: (0x009D, 1.0, 40, -40, 100, 1),
-    CONF_DISCHARGING_UNDERTEMPERATURE_ALARM: (0x009E, 1.0, 40, -40, 100, 1),
-    CONF_CELL_VOLTAGE_DIFFERENCE_WARNING: (0x009F, 1.0, 0, 0, 65535, 1),
-    CONF_CELL_VOLTAGE_DIFFERENCE_ALARM: (0x00A0, 1.0, 0, 0, 65535, 1),
-    CONF_TEMPERATURE_DIFFERENCE_WARNING: (0x00A1, 1.0, 0, 0, 65535, 1),
-    CONF_TEMPERATURE_DIFFERENCE_ALARM: (0x00A2, 1.0, 0, 0, 65535, 1),
-    CONF_BALANCING_ACTIVATION_VOLTAGE: (0x00A3, 1.0, 0, 0, 65535, 1),
-    CONF_BALANCING_ACTIVATION_VOLTAGE_DIFFERENCE: (0x00A4, 1.0, 0, 0, 65535, 1),
-    CONF_STATE_OF_CHARGE_SETTING: (0x00A7, 10.0, 0, 0.0, 100.0, 0.1),
-    CONF_MOSFET_OVERTEMPERATURE_ALARM: (0x00A8, 1.0, 40, -40, 100, 1),
+    CONF_RATED_CAPACITY: (0x0080, None, 10.0, 0, 0.0, 6553.5, 0.1),
+    CONF_CELL_VOLTAGE_REFERENCE: (0x0081, 0x0114, 1.0, 0, 0, 65535, 1),
+    CONF_ACQUISITION_BOARD_COUNT: (0x0082, 0x0102, 1.0, 0, 0, 65535, 1),
+    CONF_BOARD_1_CELL_COUNT: (0x0083, 0x0103, 1.0, 0, 0, 65535, 1),
+    CONF_BOARD_2_CELL_COUNT: (0x0084, 0x0104, 1.0, 0, 0, 65535, 1),
+    CONF_BOARD_3_CELL_COUNT: (0x0085, 0x0105, 1.0, 0, 0, 65535, 1),
+    CONF_BOARD_1_TEMPERATURE_SENSOR_COUNT: (0x0086, 0x0106, 1.0, 0, 0, 65535, 1),
+    CONF_BOARD_2_TEMPERATURE_SENSOR_COUNT: (0x0087, 0x0107, 1.0, 0, 0, 65535, 1),
+    CONF_BOARD_3_TEMPERATURE_SENSOR_COUNT: (0x0088, 0x0108, 1.0, 0, 0, 65535, 1),
+    CONF_BATTERY_TYPE: (0x0089, 0x0113, 1.0, 0, 0, 2, 1),
+    CONF_SLEEP_WAIT_TIME: (0x008A, None, 1.0, 0, 0, 65535, 1),
+    CONF_CELL_OVERVOLTAGE_WARNING: (0x008B, None, 1.0, 0, 0, 65535, 1),
+    CONF_CELL_OVERVOLTAGE_ALARM: (0x008C, None, 1.0, 0, 0, 65535, 1),
+    CONF_CELL_UNDERVOLTAGE_WARNING: (0x008D, None, 1.0, 0, 0, 65535, 1),
+    CONF_CELL_UNDERVOLTAGE_ALARM: (0x008E, None, 1.0, 0, 0, 65535, 1),
+    CONF_TOTAL_OVERVOLTAGE_WARNING: (0x008F, None, 10.0, 0, 0, 6553.5, 0.1),
+    CONF_TOTAL_OVERVOLTAGE_ALARM: (0x0090, None, 10.0, 0, 0, 6553.5, 0.1),
+    CONF_TOTAL_UNDERVOLTAGE_WARNING: (0x0091, None, 10.0, 0, 0, 6553.5, 0.1),
+    CONF_TOTAL_UNDERVOLTAGE_ALARM: (0x0092, None, 10.0, 0, 0, 6553.5, 0.1),
+    CONF_CHARGING_OVERCURRENT_WARNING: (0x0093, None, 10.0, 30000, -3000, 3553.5, 0.1),
+    CONF_CHARGING_OVERCURRENT_ALARM: (0x0094, None, 10.0, 30000, -3000, 3553.5, 0.1),
+    CONF_DISCHARGING_OVERCURRENT_WARNING: (
+        0x0095,
+        None,
+        10.0,
+        30000,
+        -3000,
+        3553.5,
+        0.1,
+    ),
+    CONF_DISCHARGING_OVERCURRENT_ALARM: (0x0096, None, 10.0, 30000, -3000, 3553.5, 0.1),
+    CONF_CHARGING_OVERTEMPERATURE_WARNING: (0x0097, None, 1.0, 40, -40, 100, 1),
+    CONF_CHARGING_OVERTEMPERATURE_ALARM: (0x0098, None, 1.0, 40, -40, 100, 1),
+    CONF_CHARGING_UNDERTEMPERATURE_WARNING: (0x0099, None, 1.0, 40, -40, 100, 1),
+    CONF_CHARGING_UNDERTEMPERATURE_ALARM: (0x009A, None, 1.0, 40, -40, 100, 1),
+    CONF_DISCHARGING_OVERTEMPERATURE_WARNING: (0x009B, None, 1.0, 40, -40, 100, 1),
+    CONF_DISCHARGING_OVERTEMPERATURE_ALARM: (0x009C, None, 1.0, 40, -40, 100, 1),
+    CONF_DISCHARGING_UNDERTEMPERATURE_WARNING: (0x009D, None, 1.0, 40, -40, 100, 1),
+    CONF_DISCHARGING_UNDERTEMPERATURE_ALARM: (0x009E, None, 1.0, 40, -40, 100, 1),
+    CONF_CELL_VOLTAGE_DIFFERENCE_WARNING: (0x009F, None, 1.0, 0, 0, 65535, 1),
+    CONF_CELL_VOLTAGE_DIFFERENCE_ALARM: (0x00A0, None, 1.0, 0, 0, 65535, 1),
+    CONF_TEMPERATURE_DIFFERENCE_WARNING: (0x00A1, None, 1.0, 0, 0, 65535, 1),
+    CONF_TEMPERATURE_DIFFERENCE_ALARM: (0x00A2, None, 1.0, 0, 0, 65535, 1),
+    CONF_BALANCING_ACTIVATION_VOLTAGE: (0x00A3, 0x011A, 1.0, 0, 0, 65535, 1),
+    CONF_BALANCING_ACTIVATION_VOLTAGE_DIFFERENCE: (0x00A4, 0x011B, 1.0, 0, 0, 65535, 1),
+    CONF_STATE_OF_CHARGE_SETTING: (0x00A7, 0x0116, 10.0, 0, 0.0, 100.0, 0.1),
+    CONF_MOSFET_OVERTEMPERATURE_ALARM: (0x00A8, None, 1.0, 40, -40, 100, 1),
 }
 
 
@@ -342,16 +363,33 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
     }
 )
 
+FINAL_VALIDATE_SCHEMA = validate_protocol_support(
+    {
+        key: protocols_with_register((d2_register, p81_register))
+        for key, (d2_register, p81_register, *_) in NUMBERS.items()
+    }
+)
+
 
 async def to_code(config):
     hub = await cg.get_variable(config[CONF_DALY_BMS_BLE_ID])
-    for key, (address, factor, offset, min_val, max_val, step) in NUMBERS.items():
+    protocol_version = get_hub_protocol_version(config[CONF_DALY_BMS_BLE_ID])
+    for key, (
+        d2_register,
+        p81_register,
+        factor,
+        offset,
+        min_val,
+        max_val,
+        step,
+    ) in NUMBERS.items():
         if key in config:
             conf = config[key]
             var = await number.new_number(
                 conf, min_value=min_val, max_value=max_val, step=step
             )
             await cg.register_component(var, conf)
+            address = select_register(protocol_version, (d2_register, p81_register))
             cg.add(hub.register_settings_number(address, var, factor, offset))
             cg.add(var.set_parent(hub))
             cg.add(var.set_holding_register(address))
