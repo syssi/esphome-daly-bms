@@ -982,6 +982,7 @@ void DalyBmsBle::dump_config() {  // NOLINT(google-readability-function-size,rea
   LOG_TEXT_SENSOR("", "Battery Status", this->battery_status_text_sensor_);
   LOG_TEXT_SENSOR("", "Software Version", this->software_version_text_sensor_);
   LOG_TEXT_SENSOR("", "Hardware Version", this->hardware_version_text_sensor_);
+  LOG_TEXT_SENSOR("", "Platform Version", this->platform_version_text_sensor_);
 
   LOG_SWITCH("", "Balancer", this->balancer_switch_);
   LOG_SWITCH("", "Charging", this->charging_switch_);
@@ -1255,6 +1256,11 @@ void DalyBmsBle::decode_p81_version_data_(const std::vector<uint8_t> &data) {
   auto hardware_version = std::string(hw_begin, std::find(hw_begin, hw_begin + 14, '\0'));
   ESP_LOGI(TAG, "[P81] Hardware version: %s", hardware_version.c_str());
   this->publish_state_(this->hardware_version_text_sensor_, hardware_version);
+
+  auto platform_begin = data.begin() + 31;
+  auto platform_version = std::string(platform_begin, std::find(platform_begin, platform_begin + 14, '\0'));
+  ESP_LOGI(TAG, "[P81] Platform version: %s", platform_version.c_str());
+  this->publish_state_(this->platform_version_text_sensor_, platform_version);
 }
 
 }  // namespace esphome::daly_bms_ble

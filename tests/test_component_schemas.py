@@ -201,6 +201,7 @@ class TestTextSensorConstants:
         assert text_sensor.CONF_ERRORS in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_SOFTWARE_VERSION in text_sensor.TEXT_SENSORS
         assert text_sensor.CONF_HARDWARE_VERSION in text_sensor.TEXT_SENSORS
+        assert text_sensor.CONF_PLATFORM_VERSION in text_sensor.TEXT_SENSORS
 
 
 def _final_validate(validator, protocol_version, entity_config):
@@ -261,6 +262,11 @@ class TestProtocolValidation:
             binary_sensor.FINAL_VALIDATE_SCHEMA,
             self.D2,
             binary_sensor.CONF_PRECHARGING,
+        )
+        self._assert_rejected(
+            text_sensor.FINAL_VALIDATE_SCHEMA,
+            self.D2,
+            text_sensor.CONF_PLATFORM_VERSION,
         )
 
     def test_entities_of_both_protocols_are_accepted(self):

@@ -435,6 +435,16 @@ TEST(DalyBmsBleEssDlBmsVersionTest, HardwareVersion) {
   EXPECT_EQ(hw_version.state, "ESS-DL-BMS");
 }
 
+TEST(DalyBmsBleEssDlBmsVersionTest, PlatformVersion) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor platform_version;
+  bms.set_platform_version_text_sensor(&platform_version);
+
+  bms.decode_p81_version_data_(P81_VERSION_FRAME);
+
+  EXPECT_EQ(platform_version.state, "ESS41_0323");
+}
+
 TEST(DalyBmsBleEssDlBmsVersionTest, DispatchedViaOnData) {
   TestableDalyBmsBle bms;
   bms.set_protocol_version(0x81);
