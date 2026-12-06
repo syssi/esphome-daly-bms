@@ -16,8 +16,10 @@ void DalyNumber::control(float value) {
     ESP_LOGW(TAG, "Command rejected: not supported with protocol 0x%02X", this->parent_->get_protocol_version());
     return;
   }
-  this->parent_->write_register(this->holding_register_, (uint16_t) (value * this->factor_ + this->offset_));
-  this->publish_state(value);
+  const uint16_t raw = number_to_register_value(value, this->factor_, this->offset_);
+  this->parent_->write_register(this->holding_register_, raw);
+  // Publish the value that was written, not the unrounded input
+  this->publish_state((raw - this->offset_) / this->factor_);
 }
 
 }  // namespace esphome::daly_bms_ble
