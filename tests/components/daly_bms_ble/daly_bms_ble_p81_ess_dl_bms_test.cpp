@@ -490,6 +490,66 @@ TEST(DalyBmsBleEssDlBmsSettingsTest, NumbersUseP81Registers) {
   EXPECT_FLOAT_EQ(balancing_difference.state, 20.0f);
 }
 
+TEST(DalyBmsBleEssDlBmsSettingsTest, AlarmThresholdsAndSleepTimeOfFrame1) {
+  TestableDalyBmsBle bms;
+  TestNumber sleep, cell_ov_warning, cell_ov_alarm, total_uv_warning, charging_oc_warning, charging_ot_warning;
+  bms.register_settings_number(0x0115, &sleep, 1.0f, 0.0f);
+  bms.register_settings_number(0x0130, &cell_ov_warning, 1.0f, 0.0f);
+  bms.register_settings_number(0x0131, &cell_ov_alarm, 1.0f, 0.0f);
+  bms.register_settings_number(0x013C, &total_uv_warning, 10.0f, 0.0f);
+  bms.register_settings_number(0x0140, &charging_oc_warning, 10.0f, 30000.0f);
+  bms.register_settings_number(0x014A, &charging_ot_warning, 1.0f, 40.0f);
+
+  bms.decode_p81_settings_data_(P81_SETTINGS_FRAME);
+
+  EXPECT_FLOAT_EQ(sleep.state, 65535.0f);
+  EXPECT_FLOAT_EQ(cell_ov_warning.state, 3450.0f);
+  EXPECT_FLOAT_EQ(cell_ov_alarm.state, 3550.0f);
+  EXPECT_NEAR(total_uv_warning.state, 45.6f, 0.01f);
+  EXPECT_NEAR(charging_oc_warning.state, -160.0f, 0.01f);
+  EXPECT_FLOAT_EQ(charging_ot_warning.state, 50.0f);
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, AlarmThresholdsOfFrame2) {
+  TestableDalyBmsBle bms;
+  TestNumber discharging_ot_warning, discharging_ut_warning, cell_diff_alarm, temp_diff_warning, frame1_number;
+  bms.register_settings_number(0x0152, &discharging_ot_warning, 1.0f, 40.0f);
+  bms.register_settings_number(0x0156, &discharging_ut_warning, 1.0f, 40.0f);
+  bms.register_settings_number(0x015B, &cell_diff_alarm, 1.0f, 0.0f);
+  bms.register_settings_number(0x015E, &temp_diff_warning, 1.0f, 0.0f);
+  bms.register_settings_number(0x0130, &frame1_number, 1.0f, 0.0f);
+
+  bms.decode_p81_settings2_data_(P81_SETTINGS2_FRAME);
+
+  EXPECT_FLOAT_EQ(discharging_ot_warning.state, 50.0f);
+  EXPECT_FLOAT_EQ(discharging_ut_warning.state, -15.0f);
+  EXPECT_FLOAT_EQ(cell_diff_alarm.state, 500.0f);
+  EXPECT_FLOAT_EQ(temp_diff_warning.state, 10.0f);
+  EXPECT_FALSE(frame1_number.has_state());
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, WrongFrame2SizeIsRejected) {
+  TestableDalyBmsBle bms;
+  TestNumber cell_diff_alarm;
+  bms.register_settings_number(0x015B, &cell_diff_alarm, 1.0f, 0.0f);
+
+  bms.decode_p81_settings2_data_(P81_SETTINGS_FRAME);
+
+  EXPECT_FALSE(cell_diff_alarm.has_state());
+}
+
+TEST(DalyBmsBleEssDlBmsSettingsTest, Frame2DispatchedViaOnData) {
+  TestableDalyBmsBle bms;
+  bms.set_protocol_version(0x81);
+  TestNumber cell_diff_alarm;
+  bms.register_settings_number(0x015B, &cell_diff_alarm, 1.0f, 0.0f);
+
+  bms.queue_command_(0x03, 0x0151, 0x27);
+  bms.on_daly_bms_ble_data(P81_SETTINGS2_FRAME);
+
+  EXPECT_FLOAT_EQ(cell_diff_alarm.state, 500.0f);
+}
+
 TEST(DalyBmsBleEssDlBmsSettingsTest, UnsupportedNumberIsNotPublished) {
   TestableDalyBmsBle bms;
   TestNumber rated_capacity;

@@ -30,6 +30,7 @@ class TestableDalyBmsBle : public DalyBmsBle {
   using DalyBmsBle::decode_p81_status_data_;
   using DalyBmsBle::decode_p81_version_data_;
   using DalyBmsBle::decode_p81_settings_data_;
+  using DalyBmsBle::decode_p81_settings2_data_;
   using DalyBmsBle::on_daly_bms_ble_data;
 
   using DalyBmsBle::CommandQueue;
