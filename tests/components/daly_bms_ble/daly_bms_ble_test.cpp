@@ -540,6 +540,18 @@ TEST(DalyBmsBleStatus80RegTest, TemperatureSensors) {
   EXPECT_FLOAT_EQ(temp_sensors.state, 4.0f);
 }
 
+TEST(DalyBmsBleStatus80RegTest, TemperatureSensorsArePublishedOnce) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor temp_sensors;
+  bms.set_temperature_sensors_sensor(&temp_sensors);
+  int publishes = 0;
+  temp_sensors.add_on_state_callback([&publishes](float) { publishes++; });
+
+  bms.decode_status_data_(STATUS_FRAME_80_REG_2);
+
+  EXPECT_EQ(publishes, 1);
+}
+
 TEST(DalyBmsBleStatus80RegTest, ChargingCycles) {
   TestableDalyBmsBle bms;
   sensor::Sensor cycles;
