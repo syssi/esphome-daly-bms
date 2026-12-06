@@ -6,8 +6,8 @@ namespace esphome::daly_bms_ble::testing {
 
 // Traffic source: docs/pdus/ess-dl-bms-41_260321_0323.txt
 // Device:        ESS-DL-BMS
-// SW version:    41_260321_0323ESS-DL-BMS
-// HW version:    ESS41_0323
+// SW version:    41_260321_0323
+// HW version:    ESS-DL-BMS
 // Protocol:      0x81 (TX device address 0x81, RX response byte 0x51)
 
 // ── Cells frame (reg 0-63, data_len=0x80=128) ─────────────────────────────────
@@ -71,7 +71,7 @@ static const std::vector<uint8_t> P81_SETTINGS_FRAME = {
 
 // ── Version frame (reg 0x0178-0x01C1, data_len=0x94=148) ─────────────────────
 // Constructed from PDU data (SW/HW strings) padded to full 153-byte frame.
-// SW version: "41_260321_0323ESS-DL-BMS"  HW version: "ESS41_0323"
+// SW version: "41_260321_0323"  HW version: "ESS-DL-BMS"  Platform version: "ESS41_0323"
 static const std::vector<uint8_t> P81_VERSION_FRAME = {
     0x51, 0x03, 0x94, 0x34, 0x31, 0x5F, 0x32, 0x36, 0x30, 0x33, 0x32, 0x31, 0x5F, 0x30, 0x33, 0x32, 0x33,
     0x45, 0x53, 0x53, 0x2D, 0x44, 0x4C, 0x2D, 0x42, 0x4D, 0x53, 0x00, 0x00, 0x00, 0x00, 0x45, 0x53, 0x53,

@@ -422,7 +422,7 @@ TEST(DalyBmsBleEssDlBmsVersionTest, SoftwareVersion) {
 
   bms.decode_p81_version_data_(P81_VERSION_FRAME);
 
-  EXPECT_EQ(sw_version.state, "41_260321_0323ESS-DL-BMS");
+  EXPECT_EQ(sw_version.state, "41_260321_0323");
 }
 
 TEST(DalyBmsBleEssDlBmsVersionTest, HardwareVersion) {
@@ -432,7 +432,17 @@ TEST(DalyBmsBleEssDlBmsVersionTest, HardwareVersion) {
 
   bms.decode_p81_version_data_(P81_VERSION_FRAME);
 
-  EXPECT_EQ(hw_version.state, "ESS41_0323");
+  EXPECT_EQ(hw_version.state, "ESS-DL-BMS");
+}
+
+TEST(DalyBmsBleEssDlBmsVersionTest, PlatformVersion) {
+  TestableDalyBmsBle bms;
+  text_sensor::TextSensor platform_version;
+  bms.set_platform_version_text_sensor(&platform_version);
+
+  bms.decode_p81_version_data_(P81_VERSION_FRAME);
+
+  EXPECT_EQ(platform_version.state, "ESS41_0323");
 }
 
 TEST(DalyBmsBleEssDlBmsVersionTest, DispatchedViaOnData) {
@@ -444,7 +454,7 @@ TEST(DalyBmsBleEssDlBmsVersionTest, DispatchedViaOnData) {
   bms.queue_command_(0x03, 0x0178, 74);  // reg 0x0178-0x01C1
   bms.on_daly_bms_ble_data(P81_VERSION_FRAME);
 
-  EXPECT_EQ(sw_version.state, "41_260321_0323ESS-DL-BMS");
+  EXPECT_EQ(sw_version.state, "41_260321_0323");
 }
 
 // ── Request frames (TX) ──────────────────────────────────────────────────────

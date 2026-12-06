@@ -1,12 +1,13 @@
 import esphome.codegen as cg
 from esphome.components import text_sensor
 import esphome.config_validation as cv
-from esphome.const import ENTITY_CATEGORY_DIAGNOSTIC
+from esphome.const import CONF_PLATFORM_VERSION, ENTITY_CATEGORY_DIAGNOSTIC
 
 from . import (
     CONF_DALY_BMS_BLE_ID,
     DALY_BMS_BLE_COMPONENT_SCHEMA,
     PROTOCOL_VERSION_D2,
+    PROTOCOL_VERSION_P81,
     validate_protocol_support,
 )
 
@@ -27,12 +28,14 @@ ICON_BATTERY_STATUS = "mdi:battery-charging"
 ICON_ERRORS = "mdi:alert-circle-outline"
 ICON_SOFTWARE_VERSION = "mdi:tag"
 ICON_HARDWARE_VERSION = "mdi:tag"
+ICON_PLATFORM_VERSION = "mdi:tag"
 
 TEXT_SENSORS = [
     CONF_BATTERY_STATUS,
     CONF_ERRORS,
     CONF_SOFTWARE_VERSION,
     CONF_HARDWARE_VERSION,
+    CONF_PLATFORM_VERSION,
 ]
 
 CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
@@ -52,6 +55,10 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
             icon=ICON_HARDWARE_VERSION,
             entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
         ),
+        cv.Optional(CONF_PLATFORM_VERSION): text_sensor.text_sensor_schema(
+            icon=ICON_PLATFORM_VERSION,
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        ),
     }
 )
 
@@ -59,6 +66,7 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
 # The p81 alarm registers (0x00A4-0x00AD) aren't decoded yet.
 TEXT_SENSOR_PROTOCOLS = {
     CONF_ERRORS: (PROTOCOL_VERSION_D2,),
+    CONF_PLATFORM_VERSION: (PROTOCOL_VERSION_P81,),
 }
 
 FINAL_VALIDATE_SCHEMA = validate_protocol_support(TEXT_SENSOR_PROTOCOLS)

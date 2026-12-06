@@ -982,6 +982,7 @@ void DalyBmsBle::dump_config() {  // NOLINT(google-readability-function-size,rea
   LOG_TEXT_SENSOR("", "Battery Status", this->battery_status_text_sensor_);
   LOG_TEXT_SENSOR("", "Software Version", this->software_version_text_sensor_);
   LOG_TEXT_SENSOR("", "Hardware Version", this->hardware_version_text_sensor_);
+  LOG_TEXT_SENSOR("", "Platform Version", this->platform_version_text_sensor_);
 
   LOG_SWITCH("", "Balancer", this->balancer_switch_);
   LOG_SWITCH("", "Charging", this->charging_switch_);
@@ -1239,17 +1240,27 @@ void DalyBmsBle::decode_p81_version_data_(const std::vector<uint8_t> &data) {
     ESP_LOGW(TAG, "decode_p81_version_data_: unexpected frame size %zu", data.size());
     return;
   }
-  // SW version: first 28-byte null-padded field starting at data[3]
-  // HW version: next 14-byte null-padded field starting at data[31]
+  // Byte Len Register        Description
+  //   3  14  0x0178-0x017E   Software version (ASCII, null-padded)
+  //  17  14  0x017F-0x0185   Hardware version (ASCII, null-padded)
+  //  31  14  0x0186-0x018C   Platform version (ASCII, null-padded)
+  //
+  // The fields aren't necessarily null-terminated: a 14-character software version
+  // fills its field completely and is directly followed by the hardware version.
   auto sw_begin = data.begin() + 3;
-  auto software_version = std::string(sw_begin, std::find(sw_begin, sw_begin + 28, '\0'));
+  auto software_version = std::string(sw_begin, std::find(sw_begin, sw_begin + 14, '\0'));
   ESP_LOGI(TAG, "[P81] Software version: %s", software_version.c_str());
   this->publish_state_(this->software_version_text_sensor_, software_version);
 
-  auto hw_begin = data.begin() + 31;
+  auto hw_begin = data.begin() + 17;
   auto hardware_version = std::string(hw_begin, std::find(hw_begin, hw_begin + 14, '\0'));
   ESP_LOGI(TAG, "[P81] Hardware version: %s", hardware_version.c_str());
   this->publish_state_(this->hardware_version_text_sensor_, hardware_version);
+
+  auto platform_begin = data.begin() + 31;
+  auto platform_version = std::string(platform_begin, std::find(platform_begin, platform_begin + 14, '\0'));
+  ESP_LOGI(TAG, "[P81] Platform version: %s", platform_version.c_str());
+  this->publish_state_(this->platform_version_text_sensor_, platform_version);
 }
 
 }  // namespace esphome::daly_bms_ble
