@@ -127,7 +127,7 @@ The D2 (`protocol_version: 0xD2`, default) and p81 (`protocol_version: 0x81`) pr
 | `cell_voltage_reference`, `acquisition_board_count`, `board_*_cell_count`, `board_*_temperature_sensor_count`, `battery_type`, `state_of_charge_setting`, `balancing_activation_voltage*` numbers | 0x0081–0x00A7 | 0x0102–0x011B |
 | other numbers (`rated_capacity`, `sleep_wait_time`, warning and alarm thresholds) | 0x0080–0x00A8 | not supported |
 | `error_bitmask` sensor (deprecated, use the `errors_bitmask_hex` text sensor; will be removed in 2027.6.0) | yes | not supported |
-| `cell_voltage_33` … `cell_voltage_48`, `energy`, `max/min_battery_temperature(_probe)` sensors, `precharging` binary sensor, `platform_version` text sensor | not supported | yes |
+| `cell_voltage_33` … `cell_voltage_48`, `energy`, `max/min_battery_temperature_probe` sensors, `precharging` binary sensor, `platform_version` text sensor | not supported | yes |
 
 ## Troubleshooting
 

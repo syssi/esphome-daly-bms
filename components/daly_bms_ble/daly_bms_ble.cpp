@@ -587,11 +587,11 @@ void DalyBmsBle::decode_status_data_(const std::vector<uint8_t> &data) {
   //  91   2  0x10 0x1F            Min cell voltage
   ESP_LOGV(TAG, "Min cell voltage: %.3f V", daly_get_16bit(91) * 0.001f);
 
-  //  93   2  0x00 0x00            Max cell temperature
-  ESP_LOGV(TAG, "Max cell temperature: %.0f °C", (daly_get_16bit(93) - 40) * 1.0f);
+  //  93   2  0x00 0x00            Max cell temperature (offset -40)
+  this->publish_state_(this->max_battery_temperature_sensor_, daly_temperature(daly_get_16bit(93)));
 
-  //  95   2  0x00 0x00            Min cell temperature
-  ESP_LOGV(TAG, "Min cell temperature: %.0f °C", (daly_get_16bit(95) - 40) * 1.0f);
+  //  95   2  0x00 0x00            Min cell temperature (offset -40)
+  this->publish_state_(this->min_battery_temperature_sensor_, daly_temperature(daly_get_16bit(95)));
 
   //  97   2  0x00 0x00            Charge/discharge status (0=idle, 1=charging, 2=discharging)
   this->publish_state_(this->battery_status_text_sensor_, data[98] == 0   ? "Idle"

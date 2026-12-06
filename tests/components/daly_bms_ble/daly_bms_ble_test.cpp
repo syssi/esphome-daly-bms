@@ -552,6 +552,35 @@ TEST(DalyBmsBleStatus80RegTest, TemperatureSensorsArePublishedOnce) {
   EXPECT_EQ(publishes, 1);
 }
 
+TEST(DalyBmsBleStatus80RegTest, MaxMinBatteryTemperature) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor max_temp, min_temp;
+  bms.set_max_battery_temperature_sensor(&max_temp);
+  bms.set_min_battery_temperature_sensor(&min_temp);
+
+  auto frame = STATUS_FRAME_80_REG_2;
+  frame[96] = 50;  // Min cell temperature (reg 0x2E) = 10 °C, max (reg 0x2D) stays 15 °C
+  bms.decode_status_data_(frame);
+
+  EXPECT_FLOAT_EQ(max_temp.state, 15.0f);
+  EXPECT_FLOAT_EQ(min_temp.state, 10.0f);
+}
+
+TEST(DalyBmsBleStatus80RegTest, MaxMinBatteryTemperatureWithoutSensorIsNan) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor max_temp, min_temp;
+  bms.set_max_battery_temperature_sensor(&max_temp);
+  bms.set_min_battery_temperature_sensor(&min_temp);
+
+  auto frame = STATUS_FRAME_80_REG_2;
+  frame[94] = 0x00;  // Max cell temperature = 0x0000
+  frame[96] = 0x00;  // Min cell temperature = 0x0000
+  bms.decode_status_data_(frame);
+
+  EXPECT_TRUE(std::isnan(max_temp.state));
+  EXPECT_TRUE(std::isnan(min_temp.state));
+}
+
 TEST(DalyBmsBleStatus80RegTest, ChargingCycles) {
   TestableDalyBmsBle bms;
   sensor::Sensor cycles;

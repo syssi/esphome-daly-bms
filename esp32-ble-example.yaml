@@ -222,6 +222,10 @@ sensor:
       name: "mosfet temperature"
     board_temperature:
       name: "board temperature"
+    max_battery_temperature:
+      name: "max battery temperature"
+    min_battery_temperature:
+      name: "min battery temperature"
 
   # Lifetime energy counters for the battery section of the Home Assistant energy dashboard
   - platform: integration
