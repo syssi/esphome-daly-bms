@@ -46,7 +46,14 @@ class TestSensorLists:
         assert "total_voltage" in sensor.SENSOR_DEFS
         assert "state_of_charge" in sensor.SENSOR_DEFS
         assert "error_bitmask" in sensor.SENSOR_DEFS
-        assert len(sensor.SENSOR_DEFS) == 25
+        for key in (
+            "remaining_range",
+            "temperature_difference",
+            "rsoc",
+            "wakeup_source",
+        ):
+            assert key in sensor.SENSOR_DEFS
+        assert len(sensor.SENSOR_DEFS) == 29
 
     def test_no_cell_keys_in_sensors_list(self):
         for key in sensor.SENSOR_DEFS:
@@ -61,7 +68,11 @@ class TestBinarySensorConstants:
         assert binary_sensor.CONF_CHARGING in binary_sensor.BINARY_SENSOR_DEFS
         assert binary_sensor.CONF_DISCHARGING in binary_sensor.BINARY_SENSOR_DEFS
         assert binary_sensor.CONF_PRECHARGING in binary_sensor.BINARY_SENSOR_DEFS
-        assert len(binary_sensor.BINARY_SENSOR_DEFS) == 5
+        assert binary_sensor.CONF_HEATING in binary_sensor.BINARY_SENSOR_DEFS
+        assert binary_sensor.CONF_FAN in binary_sensor.BINARY_SENSOR_DEFS
+        assert binary_sensor.CONF_CHARGER_DETECTED in binary_sensor.BINARY_SENSOR_DEFS
+        assert binary_sensor.CONF_LOAD_DETECTED in binary_sensor.BINARY_SENSOR_DEFS
+        assert len(binary_sensor.BINARY_SENSOR_DEFS) == 9
 
 
 class TestSwitchConstants:
@@ -297,6 +308,22 @@ class TestProtocolValidation:
             self.D2,
             binary_sensor.CONF_PRECHARGING,
         )
+        for key in (
+            "remaining_range",
+            "temperature_difference",
+            "rsoc",
+            "wakeup_source",
+        ):
+            self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.D2, key)
+            self._assert_accepted(sensor.FINAL_VALIDATE_SCHEMA, self.P81, key)
+        for key in (
+            binary_sensor.CONF_HEATING,
+            binary_sensor.CONF_FAN,
+            binary_sensor.CONF_CHARGER_DETECTED,
+            binary_sensor.CONF_LOAD_DETECTED,
+        ):
+            self._assert_rejected(binary_sensor.FINAL_VALIDATE_SCHEMA, self.D2, key)
+            self._assert_accepted(binary_sensor.FINAL_VALIDATE_SCHEMA, self.P81, key)
         self._assert_rejected(
             text_sensor.FINAL_VALIDATE_SCHEMA,
             self.D2,

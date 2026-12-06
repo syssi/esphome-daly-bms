@@ -114,6 +114,14 @@ class DalyBmsBle :
   void set_min_battery_temperature_probe_sensor(sensor::Sensor *s) { min_battery_temperature_probe_sensor_ = s; }
   void set_energy_sensor(sensor::Sensor *s) { energy_sensor_ = s; }
   void set_precharging_binary_sensor(binary_sensor::BinarySensor *s) { precharging_binary_sensor_ = s; }
+  void set_remaining_range_sensor(sensor::Sensor *s) { remaining_range_sensor_ = s; }
+  void set_temperature_difference_sensor(sensor::Sensor *s) { temperature_difference_sensor_ = s; }
+  void set_rsoc_sensor(sensor::Sensor *s) { rsoc_sensor_ = s; }
+  void set_heating_binary_sensor(binary_sensor::BinarySensor *s) { heating_binary_sensor_ = s; }
+  void set_fan_binary_sensor(binary_sensor::BinarySensor *s) { fan_binary_sensor_ = s; }
+  void set_charger_detected_binary_sensor(binary_sensor::BinarySensor *s) { charger_detected_binary_sensor_ = s; }
+  void set_load_detected_binary_sensor(binary_sensor::BinarySensor *s) { load_detected_binary_sensor_ = s; }
+  void set_wakeup_source_sensor(sensor::Sensor *s) { wakeup_source_sensor_ = s; }
 
   void set_battery_status_text_sensor(text_sensor::TextSensor *battery_status_text_sensor) {
     battery_status_text_sensor_ = battery_status_text_sensor;
@@ -186,6 +194,14 @@ class DalyBmsBle :
   sensor::Sensor *min_battery_temperature_probe_sensor_{nullptr};
   sensor::Sensor *energy_sensor_{nullptr};
   binary_sensor::BinarySensor *precharging_binary_sensor_{nullptr};
+  sensor::Sensor *remaining_range_sensor_{nullptr};
+  sensor::Sensor *temperature_difference_sensor_{nullptr};
+  sensor::Sensor *rsoc_sensor_{nullptr};
+  binary_sensor::BinarySensor *heating_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *fan_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *charger_detected_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *load_detected_binary_sensor_{nullptr};
+  sensor::Sensor *wakeup_source_sensor_{nullptr};
 
   switch_::Switch *balancer_switch_{nullptr};
   switch_::Switch *charging_switch_{nullptr};

@@ -1018,6 +1018,14 @@ void DalyBmsBle::dump_config() {  // NOLINT(google-readability-function-size,rea
   LOG_SENSOR("", "Min battery temperature probe", this->min_battery_temperature_probe_sensor_);
   LOG_SENSOR("", "Energy", this->energy_sensor_);
   LOG_BINARY_SENSOR("", "Precharging", this->precharging_binary_sensor_);
+  LOG_SENSOR("", "Remaining range", this->remaining_range_sensor_);
+  LOG_SENSOR("", "Temperature difference", this->temperature_difference_sensor_);
+  LOG_SENSOR("", "RSOC", this->rsoc_sensor_);
+  LOG_BINARY_SENSOR("", "Heating", this->heating_binary_sensor_);
+  LOG_BINARY_SENSOR("", "Fan", this->fan_binary_sensor_);
+  LOG_BINARY_SENSOR("", "Charger detected", this->charger_detected_binary_sensor_);
+  LOG_BINARY_SENSOR("", "Load detected", this->load_detected_binary_sensor_);
+  LOG_SENSOR("", "Wakeup source", this->wakeup_source_sensor_);
 
   LOG_TEXT_SENSOR("", "Errors", this->errors_text_sensor_);
   LOG_TEXT_SENSOR("", "Errors Bitmask Hex", this->errors_bitmask_hex_text_sensor_);
@@ -1052,6 +1060,10 @@ void DalyBmsBle::publish_device_unavailable_() {
   this->invalidate_binary_sensor_(this->charging_binary_sensor_);
   this->invalidate_binary_sensor_(this->discharging_binary_sensor_);
   this->invalidate_binary_sensor_(this->precharging_binary_sensor_);
+  this->invalidate_binary_sensor_(this->heating_binary_sensor_);
+  this->invalidate_binary_sensor_(this->fan_binary_sensor_);
+  this->invalidate_binary_sensor_(this->charger_detected_binary_sensor_);
+  this->invalidate_binary_sensor_(this->load_detected_binary_sensor_);
 
   this->publish_state_(this->total_voltage_sensor_, NAN);
   this->publish_state_(this->current_sensor_, NAN);
@@ -1078,6 +1090,10 @@ void DalyBmsBle::publish_device_unavailable_() {
   this->publish_state_(this->min_battery_temperature_sensor_, NAN);
   this->publish_state_(this->min_battery_temperature_probe_sensor_, NAN);
   this->publish_state_(this->energy_sensor_, NAN);
+  this->publish_state_(this->remaining_range_sensor_, NAN);
+  this->publish_state_(this->temperature_difference_sensor_, NAN);
+  this->publish_state_(this->rsoc_sensor_, NAN);
+  this->publish_state_(this->wakeup_source_sensor_, NAN);
   for (auto &cell : this->cells_)
     this->publish_state_(cell.cell_voltage_sensor_, NAN);
   for (auto &temp : this->temperatures_)
@@ -1265,8 +1281,33 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
   // reg 84: pre-charge MOSFET (0=off, 1=on)
   this->publish_state_(this->precharging_binary_sensor_, daly_offset_get_16bit(0x54) == 1);
 
+  // reg 71: temperature difference (no offset)
+  this->publish_state_(this->temperature_difference_sensor_, (float) daly_offset_get_16bit(0x47));
+
+  // reg 73: charger detected (0=no, 1=yes)
+  this->publish_state_(this->charger_detected_binary_sensor_, daly_offset_get_16bit(0x49) == 1);
+
+  // reg 74: load detected (0=no, 1=yes)
+  this->publish_state_(this->load_detected_binary_sensor_, daly_offset_get_16bit(0x4A) == 1);
+
+  // reg 85: heating MOSFET (0=off, 1=on)
+  this->publish_state_(this->heating_binary_sensor_, daly_offset_get_16bit(0x55) == 1);
+
+  // reg 86: fan MOSFET (0=off, 1=on)
+  this->publish_state_(this->fan_binary_sensor_, daly_offset_get_16bit(0x56) == 1);
+
   // reg 89: energy counter (Wh)
   this->publish_state_(this->energy_sensor_, (float) daly_offset_get_16bit(0x59));
+
+  // reg 94: remaining range (0.1 km, 0xFFFF: not available)
+  uint16_t remaining_range = daly_offset_get_16bit(0x5E);
+  this->publish_state_(this->remaining_range_sensor_, remaining_range == 0xFFFF ? NAN : remaining_range * 0.1f);
+
+  // reg 107: wake-up source (raw, encoding not confirmed)
+  this->publish_state_(this->wakeup_source_sensor_, (float) daly_offset_get_16bit(0x6B));
+
+  // reg 108: RSOC (0.1 %)
+  this->publish_state_(this->rsoc_sensor_, daly_offset_get_16bit(0x6C) * 0.1f);
 
   // reg 90: MOSFET temperature (offset -40)
   this->publish_state_(this->mosfet_temperature_sensor_, daly_temperature(daly_offset_get_16bit(0x5A)));

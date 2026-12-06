@@ -423,6 +423,63 @@ TEST(DalyBmsBleEssDlBmsStatusTest, Energy) {
   EXPECT_FLOAT_EQ(energy.state, 0.0f);
 }
 
+TEST(DalyBmsBleEssDlBmsStatusTest, AdditionalValuesOfCapture) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor remaining_range, temperature_difference, rsoc, wakeup_source;
+  binary_sensor::BinarySensor heating, fan, charger_detected, load_detected;
+  bms.set_remaining_range_sensor(&remaining_range);
+  bms.set_temperature_difference_sensor(&temperature_difference);
+  bms.set_rsoc_sensor(&rsoc);
+  bms.set_wakeup_source_sensor(&wakeup_source);
+  bms.set_heating_binary_sensor(&heating);
+  bms.set_fan_binary_sensor(&fan);
+  bms.set_charger_detected_binary_sensor(&charger_detected);
+  bms.set_load_detected_binary_sensor(&load_detected);
+
+  bms.decode_p81_status_data_(P81_STATUS_FRAME);
+
+  EXPECT_TRUE(std::isnan(remaining_range.state));  // 0xFFFF: not available
+  EXPECT_FLOAT_EQ(temperature_difference.state, 0.0f);
+  EXPECT_NEAR(rsoc.state, 86.3f, 0.01f);
+  EXPECT_FLOAT_EQ(wakeup_source.state, 17.0f);
+  EXPECT_FALSE(heating.state);
+  EXPECT_FALSE(fan.state);
+  EXPECT_FALSE(charger_detected.state);
+  EXPECT_FALSE(load_detected.state);
+}
+
+TEST(DalyBmsBleEssDlBmsStatusTest, AdditionalValuesSet) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor remaining_range, temperature_difference;
+  binary_sensor::BinarySensor heating, fan, charger_detected, load_detected;
+  bms.set_remaining_range_sensor(&remaining_range);
+  bms.set_temperature_difference_sensor(&temperature_difference);
+  bms.set_heating_binary_sensor(&heating);
+  bms.set_fan_binary_sensor(&fan);
+  bms.set_charger_detected_binary_sensor(&charger_detected);
+  bms.set_load_detected_binary_sensor(&load_detected);
+
+  auto frame = P81_STATUS_FRAME;
+  auto set_register = [&frame](uint8_t reg, uint16_t value) {
+    frame[3 + (reg - 0x41) * 2] = value >> 8;
+    frame[4 + (reg - 0x41) * 2] = value & 0xFF;
+  };
+  set_register(0x47, 3);     // Temperature difference = 3 °C
+  set_register(0x49, 1);     // Charger detected
+  set_register(0x4A, 1);     // Load detected
+  set_register(0x55, 1);     // Heating MOSFET on
+  set_register(0x56, 1);     // Fan MOSFET on
+  set_register(0x5E, 1234);  // Remaining range = 123.4 km
+  bms.decode_p81_status_data_(frame);
+
+  EXPECT_FLOAT_EQ(temperature_difference.state, 3.0f);
+  EXPECT_NEAR(remaining_range.state, 123.4f, 0.01f);
+  EXPECT_TRUE(heating.state);
+  EXPECT_TRUE(fan.state);
+  EXPECT_TRUE(charger_detected.state);
+  EXPECT_TRUE(load_detected.state);
+}
+
 TEST(DalyBmsBleEssDlBmsStatusTest, DispatchedViaOnData) {
   TestableDalyBmsBle bms;
   bms.set_protocol_version(0x81);

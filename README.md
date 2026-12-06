@@ -129,7 +129,7 @@ The D2 (`protocol_version: 0xD2`, default) and p81 (`protocol_version: 0x81`) pr
 | warning and alarm threshold numbers (`*_warning`, `*_alarm` except `mosfet_overtemperature_alarm`) | 0x008B–0x00A2 | 0x0130–0x015F (level 1 and 2) |
 | `rated_capacity`, `mosfet_overtemperature_alarm` numbers | 0x0080, 0x00A8 | not supported |
 | `error_bitmask` sensor (deprecated, use the `errors_bitmask_hex` text sensor; will be removed in 2027.6.0) | yes | not supported |
-| `cell_voltage_33` … `cell_voltage_48`, `energy`, `max/min_battery_temperature_probe` sensors, `precharging` binary sensor, `platform_version` text sensor | not supported | yes |
+| `cell_voltage_33` … `cell_voltage_48`, `energy`, `max/min_battery_temperature_probe` sensors, `remaining_range`, `temperature_difference`, `rsoc`, `wakeup_source` sensors, `precharging`, `heating`, `fan`, `charger_detected`, `load_detected` binary sensors, `platform_version` text sensor | not supported | yes |
 
 ## Troubleshooting
 
