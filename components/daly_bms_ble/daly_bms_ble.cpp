@@ -1242,7 +1242,6 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
     uint16_t value = daly_offset_get_16bit(reg);
     alarms = (alarms << 16) | uint16_t((value << 8) | (value >> 8));
   }
-  this->publish_state_(this->error_bitmask_sensor_, alarms * 1.0f);
   this->publish_state_(this->errors_text_sensor_, bitmask_to_string_(ERRORS, ERRORS_SIZE, alarms));
 
   ESP_LOGI(TAG, "[P81] RT2: status=%s  capacity=%.1fAh  cycles=%u  bal=%u  chg_mos=%u  dis_mos=%u  mosfet_temp=%.0f°C",

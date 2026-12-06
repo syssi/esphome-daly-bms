@@ -275,16 +275,23 @@ TEST(DalyBmsBleEssDlBmsStatusTest, TemperaturesWithoutSensorAreNan) {
 
 TEST(DalyBmsBleEssDlBmsStatusTest, FaultStatusOfCapture) {
   TestableDalyBmsBle bms;
-  sensor::Sensor error_bitmask;
   text_sensor::TextSensor errors;
-  bms.set_error_bitmask_sensor(&error_bitmask);
   bms.set_errors_text_sensor(&errors);
 
   // Fault status 3 (reg 0x68) = 0x0080
   bms.decode_p81_status_data_(P81_STATUS_FRAME);
 
-  EXPECT_FLOAT_EQ(error_bitmask.state, float(0x0000000080000000ULL));
   EXPECT_EQ(errors.state, "Internal network communication module failure");
+}
+
+TEST(DalyBmsBleEssDlBmsStatusTest, ErrorBitmaskIsNotPublished) {
+  TestableDalyBmsBle bms;
+  sensor::Sensor error_bitmask;
+  bms.set_error_bitmask_sensor(&error_bitmask);
+
+  bms.decode_p81_status_data_(P81_STATUS_FRAME);
+
+  EXPECT_FALSE(error_bitmask.has_state());
 }
 
 TEST(DalyBmsBleEssDlBmsStatusTest, FaultStatusUsesSwappedBytes) {

@@ -28,6 +28,7 @@ from esphome.const import (
 from . import (
     CONF_DALY_BMS_BLE_ID,
     DALY_BMS_BLE_COMPONENT_SCHEMA,
+    PROTOCOL_VERSION_D2,
     PROTOCOL_VERSION_P81,
     validate_protocol_support,
 )
@@ -286,6 +287,7 @@ CONFIG_SCHEMA = DALY_BMS_BLE_COMPONENT_SCHEMA.extend(
 # D2 status frames hold 32 cell voltages, p81 frames 48.
 # The p81 alarm registers (0x00A4-0x00AD) aren't decoded yet.
 SENSOR_PROTOCOLS = {
+    CONF_ERROR_BITMASK: (PROTOCOL_VERSION_D2,),
     CONF_ENERGY: (PROTOCOL_VERSION_P81,),
     CONF_MAX_BATTERY_TEMPERATURE: (PROTOCOL_VERSION_P81,),
     CONF_MAX_BATTERY_TEMPERATURE_PROBE: (PROTOCOL_VERSION_P81,),

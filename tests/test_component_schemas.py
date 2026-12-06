@@ -247,6 +247,7 @@ class TestProtocolValidation:
         self._assert_rejected(
             number.FINAL_VALIDATE_SCHEMA, self.P81, number.CONF_RATED_CAPACITY
         )
+        self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.P81, "error_bitmask")
 
     def test_d2_rejects_p81_only_entities(self):
         self._assert_rejected(sensor.FINAL_VALIDATE_SCHEMA, self.D2, "energy")
@@ -283,9 +284,6 @@ class TestProtocolValidation:
             )
             self._assert_accepted(
                 sensor.FINAL_VALIDATE_SCHEMA, protocol_version, "cell_voltage_32"
-            )
-            self._assert_accepted(
-                sensor.FINAL_VALIDATE_SCHEMA, protocol_version, "error_bitmask"
             )
             self._assert_accepted(
                 text_sensor.FINAL_VALIDATE_SCHEMA,
