@@ -262,6 +262,8 @@ text_sensor:
     daly_bms_ble_id: bms0
     battery_status:
       name: "battery status"
+    errors:
+      name: "errors"
     software_version:
       name: "software version"
     hardware_version:
