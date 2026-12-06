@@ -1159,11 +1159,12 @@ TEST(DalyBmsBleQueueTest, WriteAcknowledgementAdvancesQueue) {
   EXPECT_EQ(bms.queue_size(), 0);
 }
 
-TEST(DalyBmsBleQueueTest, ShortWriteAcknowledgementDoesNotCrash) {
+TEST(DalyBmsBleQueueTest, ShortWriteAcknowledgementAdvancesQueue) {
   TestableDalyBmsBle bms;
   bms.queue_command_(0x06, 0x00CF, 1);
 
-  // Valid CRC, but only 5 bytes instead of 8
+  // Valid CRC, but only 5 bytes instead of 8. This checks the queue only: the
+  // out of bounds read was in the debug log, which isn't compiled into the tests.
   std::vector<uint8_t> frame = {0xD2, 0x06, 0x00};
   auto crc = crc16(frame.data(), frame.size());
   frame.push_back(crc >> 0);
