@@ -217,6 +217,22 @@ TEST(DalyBmsBleEssDlBmsStatusTest, BatteryStatusDischarging) {
   EXPECT_EQ(status.state, "Discharging");
 }
 
+TEST(DalyBmsBleEssDlBmsStatusTest, BatteryStatusOfEveryValue) {
+  const std::vector<std::pair<uint8_t, std::string>> cases = {
+      {0, "Idle"}, {1, "Charging"}, {2, "Discharging"}, {3, "Unknown"}, {0xFF, "Unknown"}};
+  for (const auto &[value, expected] : cases) {
+    TestableDalyBmsBle bms;
+    text_sensor::TextSensor status;
+    bms.set_battery_status_text_sensor(&status);
+
+    auto frame = P81_STATUS_FRAME;
+    frame[3 + (0x48 - 0x41) * 2 + 1] = value;  // Charge/discharge status (reg 0x48), low byte
+    bms.decode_p81_status_data_(frame);
+
+    EXPECT_EQ(status.state, expected) << "status " << int(value);
+  }
+}
+
 TEST(DalyBmsBleEssDlBmsStatusTest, CapacityRemaining) {
   TestableDalyBmsBle bms;
   sensor::Sensor capacity;

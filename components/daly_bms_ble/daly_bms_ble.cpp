@@ -1220,9 +1220,8 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
 
   // reg 72: charge/discharge status (0=idle, 1=charging, 2=discharging)
   uint16_t status = daly_offset_get_16bit(0x48);
-  this->publish_state_(this->battery_status_text_sensor_, status == 0   ? "Idle"
-                                                          : status == 1 ? "Charging"
-                                                                        : "Discharging");
+  const char *status_name = status == 0 ? "Idle" : status == 1 ? "Charging" : status == 2 ? "Discharging" : "Unknown";
+  this->publish_state_(this->battery_status_text_sensor_, status_name);
 
   // reg 75: remaining capacity (0.1 Ah)
   this->publish_state_(this->capacity_remaining_sensor_, daly_offset_get_16bit(0x4B) * 0.1f);
@@ -1278,10 +1277,7 @@ void DalyBmsBle::decode_p81_status_data_(const std::vector<uint8_t> &data) {
   this->publish_state_(this->errors_bitmask_hex_text_sensor_, format_bitmask_hex(errors_hex, alarms));
 
   ESP_LOGI(TAG, "[P81] RT2: status=%s  capacity=%.1fAh  cycles=%u  bal=%u  chg_mos=%u  dis_mos=%u  mosfet_temp=%.0f°C",
-           status == 0   ? LOG_STR_LITERAL("Idle")
-           : status == 1 ? LOG_STR_LITERAL("Charging")
-                         : LOG_STR_LITERAL("Discharging"),
-           daly_offset_get_16bit(0x4B) * 0.1f, daly_offset_get_16bit(0x4C), daly_offset_get_16bit(0x4D),
+           status_name, daly_offset_get_16bit(0x4B) * 0.1f, daly_offset_get_16bit(0x4C), daly_offset_get_16bit(0x4D),
            daly_offset_get_16bit(0x52), daly_offset_get_16bit(0x53), daly_temperature(daly_offset_get_16bit(0x5A)));
 }
 
